@@ -1,5 +1,5 @@
 {
-  "manifest": "0105b3a8f9a19470b0fa35f4a909dcb307ba8a53fde1a28b9dcebd7a7450f10a",
+  "manifest": "cf0f87ad0581d44804b11d62400fb23317ed2447daad8dadc52a5a8e25102fb0",
   "sources": {
     "anthropic": {
       "commit": "2c5958ecac7cee2b583967a2c4981d0f4a75c579",
@@ -121,6 +121,138 @@
         }
       ]
     },
+    "anthropic-marketing": {
+      "commit": "e050c2ec856373787143d7057663a6ebd1277df3",
+      "repo": "https://github.com/anthropics/knowledge-work-plugins.git",
+      "skills": [
+        {
+          "description": "Review content against your brand voice, style guide, and messaging pillars, flagging deviations by severity with specific before/after fixes. Use when checking a draft before it ships, when auditing copy for voice consistency and terminology, or when screening for unsubstantiated claims, missing disclaimers, and other legal flags.",
+          "name": "brand-review",
+          "path": "marketing/skills/brand-review/SKILL.md",
+          "upstream_name": "brand-review"
+        },
+        {
+          "description": "Generate a full campaign brief with objectives, audience, messaging, channel strategy, content calendar, and success metrics. Use when planning a product launch, lead-gen push, or awareness campaign, when you need a week-by-week content calendar with dependencies, or when translating a marketing goal into a structured, executable plan.",
+          "name": "campaign-plan",
+          "path": "marketing/skills/campaign-plan/SKILL.md",
+          "upstream_name": "campaign-plan"
+        },
+        {
+          "description": "Research competitors and generate a positioning and messaging comparison with content gaps, opportunities, and threats. Use when building sales battlecards, when finding positioning gaps and messaging angles competitors haven't claimed, or when a competitor makes a move and you need to assess the impact.",
+          "name": "competitive-brief",
+          "path": "marketing/skills/competitive-brief/SKILL.md",
+          "upstream_name": "competitive-brief"
+        },
+        {
+          "description": "Draft marketing content across channels \u2014 blog posts, social media, email newsletters, landing pages, press releases, and case studies. Use when writing any marketing content, when you need channel-specific formatting, SEO-optimized copy, headline options, or calls to action.",
+          "name": "content-creation",
+          "path": "marketing/skills/content-creation/SKILL.md",
+          "upstream_name": "content-creation"
+        },
+        {
+          "description": "Draft blog posts, social media, email newsletters, landing pages, press releases, and case studies with channel-specific formatting and SEO recommendations. Use when writing any marketing content, when you need headline or subject line options, or when adapting a message for a specific platform, audience, and brand voice.",
+          "name": "draft-content",
+          "path": "marketing/skills/draft-content/SKILL.md",
+          "upstream_name": "draft-content"
+        },
+        {
+          "description": "Design and draft multi-email sequences with full copy, timing, branching logic, exit conditions, and performance benchmarks. Use when building onboarding, lead nurture, re-engagement, win-back, or product launch flows, when you need a complete drip campaign with A/B test suggestions, or when mapping a sequence end-to-end with a flow diagram.",
+          "name": "email-sequence",
+          "path": "marketing/skills/email-sequence/SKILL.md",
+          "upstream_name": "email-sequence"
+        },
+        {
+          "description": "Build a marketing performance report with key metrics, trend analysis, wins and misses, and prioritized optimization recommendations. Use when wrapping a campaign, when preparing weekly, monthly, or quarterly channel summaries for stakeholders, or when you need data translated into an executive summary with next-period priorities.",
+          "name": "performance-report",
+          "path": "marketing/skills/performance-report/SKILL.md",
+          "upstream_name": "performance-report"
+        },
+        {
+          "description": "Run a comprehensive SEO audit \u2014 keyword research, on-page analysis, content gaps, technical checks, and competitor comparison. Use when assessing a site's SEO health, when finding keyword opportunities and content gaps competitors own, or when you need a prioritized action plan split into quick wins and strategic investments.",
+          "name": "seo-audit",
+          "path": "marketing/skills/seo-audit/SKILL.md",
+          "upstream_name": "seo-audit"
+        }
+      ]
+    },
+    "anthropic-product": {
+      "commit": "e050c2ec856373787143d7057663a6ebd1277df3",
+      "repo": "https://github.com/anthropics/knowledge-work-plugins.git",
+      "skills": [
+        {
+          "description": "Create a competitive analysis brief for one or more competitors or a feature area. Use when informing product strategy or feature prioritization, building sales battle cards, prepping board or investor materials, or deciding where to differentiate vs. achieve parity.",
+          "name": "competitive-brief",
+          "path": "product-management/skills/competitive-brief/SKILL.md",
+          "upstream_name": "competitive-brief"
+        },
+        {
+          "description": "Review and analyze product metrics with trend analysis and actionable insights. Use when running a weekly, monthly, or quarterly metrics review, investigating a sudden spike or drop, comparing performance against targets, or turning raw numbers into a scorecard with recommended actions.",
+          "name": "metrics-review",
+          "path": "product-management/skills/metrics-review/SKILL.md",
+          "upstream_name": "metrics-review"
+        },
+        {
+          "description": "Brainstorm product ideas, explore problem spaces, and challenge assumptions as a thinking partner. Use when exploring a new opportunity, generating solutions to a product problem, stress-testing an idea, or when a PM needs to think out loud with a sharp sparring partner before converging on a direction.",
+          "name": "product-brainstorming",
+          "path": "product-management/skills/product-brainstorming/SKILL.md",
+          "upstream_name": "product-brainstorming"
+        },
+        {
+          "description": "Update, create, or reprioritize your product roadmap. Use when adding a new initiative and deciding what moves to make room, shifting priorities after new information comes in, moving timelines due to a dependency slip, or building a Now/Next/Later view from scratch.",
+          "name": "roadmap-update",
+          "path": "product-management/skills/roadmap-update/SKILL.md",
+          "upstream_name": "roadmap-update"
+        },
+        {
+          "description": "Plan a sprint \u2014 scope work, estimate capacity, set goals, and draft a sprint plan. Use when kicking off a new sprint, sizing a backlog against team availability (accounting for PTO and meetings), deciding what's P0 vs. stretch, or handling carryover from the last sprint.",
+          "name": "sprint-planning",
+          "path": "product-management/skills/sprint-planning/SKILL.md",
+          "upstream_name": "sprint-planning"
+        },
+        {
+          "description": "Generate a stakeholder update tailored to audience and cadence. Use when writing a weekly or monthly status for leadership, announcing a launch, escalating a risk or blocker, or translating the same progress into exec-brief, engineering-detail, or customer-facing versions.",
+          "name": "stakeholder-update",
+          "path": "product-management/skills/stakeholder-update/SKILL.md",
+          "upstream_name": "stakeholder-update"
+        },
+        {
+          "description": "Synthesize user research from interviews, surveys, and feedback into structured insights. Use when you have a pile of interview notes, survey responses, or support tickets to make sense of, need to extract themes and rank findings by frequency and impact, or want to turn raw feedback into roadmap recommendations.",
+          "name": "synthesize-research",
+          "path": "product-management/skills/synthesize-research/SKILL.md",
+          "upstream_name": "synthesize-research"
+        },
+        {
+          "description": "Write a feature spec or PRD from a problem statement or feature idea. Use when turning a vague idea or user request into a structured document, scoping a feature with goals and non-goals, defining success metrics and acceptance criteria, or breaking a big ask into a phased spec.",
+          "name": "write-spec",
+          "path": "product-management/skills/write-spec/SKILL.md",
+          "upstream_name": "write-spec"
+        }
+      ]
+    },
+    "garry": {
+      "commit": "297f50c7e1d46aab1404f5f2e8a9584af76ad6b2",
+      "repo": "https://github.com/garrytan/gstack.git",
+      "skills": [
+        {
+          "description": "Use when asked to review a plan, challenge a proposal, run a CEO review, poke holes in an approach, think bigger about scope, or decide whether to expand or reduce the plan.",
+          "name": "gstack-openclaw-ceo-review",
+          "path": "openclaw/skills/gstack-openclaw-ceo-review/SKILL.md",
+          "upstream_name": "gstack-openclaw-ceo-review"
+        },
+        {
+          "description": "Use when asked to brainstorm, evaluate whether an idea is worth building, run office hours, or think through a new product idea or design direction before any code is written.",
+          "name": "gstack-openclaw-office-hours",
+          "path": "openclaw/skills/gstack-openclaw-office-hours/SKILL.md",
+          "upstream_name": "gstack-openclaw-office-hours"
+        },
+        {
+          "description": "Weekly engineering retrospective. Analyzes commit history, work patterns, and code quality metrics with persistent history and trend tracking. Team-aware with per-person contributions, praise, and growth areas. Use when asked for weekly retro, what shipped this week, or engineering retrospective.",
+          "name": "gstack-openclaw-retro",
+          "path": "openclaw/skills/gstack-openclaw-retro/SKILL.md",
+          "upstream_name": "gstack-openclaw-retro"
+        }
+      ]
+    },
     "humanizer": {
       "commit": "0ef9fe5bc3572734fd3ae6c448fe00a30cd5dcf0",
       "repo": "https://github.com/blader/humanizer.git",
@@ -146,7 +278,7 @@
       ]
     },
     "personal": {
-      "commit": "222d4867c6da726a7ea5f4059316b5dc24b5546b",
+      "commit": "3d98678fc523cff31f595d48b5296bd8ba6a970f",
       "repo": "https://github.com/akkolyth/skills.git",
       "skills": [
         {

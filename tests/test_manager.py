@@ -78,6 +78,19 @@ class ReconciliationTests(unittest.TestCase):
         self.assertTrue((self.manager.target / 'code-test-beta').exists())
         self.assertEqual(self.manager.plan(new_lock), {'add': [], 'remove': [], 'change': []})
 
+    def test_cold_refresh_fetches_only_locked_revision(self):
+        self.skill('beta')
+        self.commit()
+        lock = self.manager.update()
+        repo = self.manager.repository(self.config['sources']['test'])
+        self.assertEqual(git(repo, 'rev-list', '--count', lock['sources']['test']['commit']), '1')
+        import shutil
+        shutil.rmtree(self.manager.cache)
+        self.manager.refresh(lock)
+        repo = self.manager.repository(self.config['sources']['test'])
+        self.assertEqual(git(repo, 'rev-list', '--count', lock['sources']['test']['commit']), '1')
+        self.assertTrue((self.manager.target / 'code-test-beta/SKILL.md').exists())
+
     def test_empty_desired_state_removes_all(self):
         self.activate()
         self.config['namespaces'] = {}

@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
-from skill_manager.viewer import browse, clean, detail
+from skill_manager.viewer import browse, clean, detail, render_tree, tree_nodes, visible_tree
 
 
 class Terminal(io.StringIO):
@@ -122,6 +122,42 @@ class ViewerTests(unittest.TestCase):
         self.assertIn('--query=unmatched', calls[0])
         self.assertNotIn('--disabled', calls[0])
         self.assertIn('--disabled', calls[1])
+
+    def test_tree_keeps_namespace_merges_repository_and_preserves_source_aliases(self):
+        self.skills[0]['namespace'] = 'business'
+        self.skills.append(dict(self.skills[0], name='beta', source='other', id='other/beta'))
+        self.lock['sources']['other'] = dict(self.source)
+        output = render_tree(self.manager, self.lock)
+        self.assertIn('business (2)', output)
+        self.assertEqual(output.count('example/repo'), 1)
+        self.assertIn('alpha [test]', output)
+        self.assertIn('beta [other]', output)
+        self.assertNotIn('code (', output)
+        self.assertEqual(render_tree(self.manager, self.lock, 'missing'), '')
+
+    def test_group_enter_collapses_and_search_only_contains_skills(self):
+        nodes, roots = tree_nodes(self.skills, self.lock)
+        root = roots[0]
+        self.assertEqual(len(visible_tree(nodes, roots, {root})), 1)
+        calls = []
+        replies = iter(['enter\n{}\tbusiness\n'.format(root),
+                        '/\n{}\tbusiness\n'.format(root),
+                        'enter\n0\tcode\ttest/alpha\n'])
+
+        def run(command, **kwargs):
+            calls.append((command, kwargs['input']))
+            return subprocess.CompletedProcess(command, 0, next(replies))
+
+        with patch('sys.stdin', Terminal()), patch('sys.stdout', Terminal()) as output, \
+                patch('skill_manager.viewer.shutil.which', return_value='/usr/bin/fzf'), \
+                patch('skill_manager.viewer.subprocess.run', side_effect=run):
+            browse(self.manager, self.lock)
+        self.assertEqual(calls[0][1].count('\n'), 3)
+        self.assertEqual(calls[1][1].count('\n'), 1)
+        self.assertIn('▸ code', calls[1][1])
+        self.assertEqual(calls[2][1].count('\n'), 1)
+        self.assertTrue(calls[2][1].startswith('0\tcode\ttest/alpha'))
+        self.assertIn('code-test-alpha', output.getvalue())
 
     def test_missing_fzf_and_nonterminal_are_actionable(self):
         with patch('sys.stdin', io.StringIO()), self.assertRaisesRegex(ValueError, '--plain'):

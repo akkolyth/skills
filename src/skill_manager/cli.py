@@ -180,12 +180,13 @@ class Manager:
         if not repo.exists():
             temp = Path(tempfile.mkdtemp(prefix='clone-', dir=str(self.cache)))
             try:
-                git('clone', '--mirror', '--', url, temp / 'repo')
+                git('init', '--bare', temp / 'repo')
+                git('-C', temp / 'repo', 'remote', 'add', 'origin', url)
                 os.replace(temp / 'repo', repo)
             finally:
                 shutil.rmtree(temp, ignore_errors=True)
-        elif update:
-            git('-C', repo, 'fetch', '--prune', 'origin')
+        if update:
+            git('-C', repo, 'fetch', '--depth=1', 'origin', source.get('ref', 'HEAD'))
         return repo
 
     def tree(self, repo, commit):
@@ -251,7 +252,7 @@ class Manager:
         lock = {'version': 1, 'manifest': digest(self.config), 'sources': {}}
         for name, source in sorted(self.config['sources'].items()):
             repo = self.repository(source, update=True)
-            commit = git('-C', repo, 'rev-parse', '--verify', source.get('ref', 'HEAD') + '^{commit}').decode().strip()
+            commit = git('-C', repo, 'rev-parse', '--verify', 'FETCH_HEAD^{commit}').decode().strip()
             skills = self.discover(repo, commit, source.get('discover', '**/SKILL.md'))
             lock['sources'][name] = {'repo': self.source_url(source), 'commit': commit, 'skills': skills}
         self.selected(lock)
@@ -301,7 +302,7 @@ class Manager:
             try:
                 git('-C', repo, 'cat-file', '-e', info['commit'] + '^{commit}')
             except Error:
-                git('-C', repo, 'fetch', 'origin', info['commit'])
+                git('-C', repo, 'fetch', '--depth=1', 'origin', info['commit'])
             discovered = self.discover(repo, info['commit'], self.config['sources'][name].get('discover', '**/SKILL.md'))
             if discovered != info['skills']:
                 raise Error('Locked skill inventory differs from source: ' + name)
@@ -363,7 +364,7 @@ class Manager:
 def main(argv=None):
     parser = argparse.ArgumentParser(description='Declarative skill manager (Python 3.10+, Git, POSIX)')
     parser.add_argument('--manifest', default='skills.json', help='manifest path (default: skills.json)')
-    parser.add_argument('command', nargs='?', choices=['update', 'plan', 'refresh', 'list', 'browse'])
+    parser.add_argument('command', nargs='?', choices=['update', 'plan', 'refresh', 'list', 'browse', 'tree'])
     parser.add_argument('--namespace', help='filter list by namespace')
     parser.add_argument('--plain', action='store_true', help='print list instead of opening the viewer')
     parser.add_argument('--query', default='', help='initial fuzzy search query for the viewer')
@@ -371,8 +372,12 @@ def main(argv=None):
     args.command = args.command or 'list'
     try:
         manager = Manager(args.manifest)
-        if args.command in ('list', 'browse'):
+        if args.command in ('list', 'browse', 'tree'):
             lock = manager.locked()
+            if args.command == 'tree':
+                from .viewer import render_tree
+                print(render_tree(manager, lock, args.namespace))
+                return 0
             interactive = (args.command == 'browse' or
                            (not args.plain and sys.stdin.isatty() and sys.stdout.isatty()))
             if interactive:

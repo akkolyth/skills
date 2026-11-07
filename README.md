@@ -53,7 +53,49 @@ never installs, updates, or holds the installation lock while you explore.
 The browser uses its own fzf options so custom `FZF_DEFAULT_OPTS` cannot alter
 selection or preview behavior. Plain listing does not require fzf.
 
+## Tree view
+
+`./skill tree` prints namespace → repository → skill, including the `business`
+category. Use `./skill tree --namespace business` to narrow it down. Multiple
+source aliases from the same repository share one repository branch; leaf labels
+retain their source aliases so similarly named skills stay distinguishable.
+
+The interactive browser opens as an expanded tree. Enter on a namespace or
+repository collapses or expands that branch; Enter on a skill shows its details.
+Press `/` to search skills by namespace, repository, source identity, or full
+description. Search results are flat; Esc returns to the tree and retains collapsed
+branches. Navigation restarts at the top when the tree changes.
+
 ## Desired state
+
+### Business selection
+
+The `business` namespace starts with five skills from the publishers' own
+repositories:
+
+| Publisher | Skill | Purpose |
+| --- | --- | --- |
+| Anthropic | [Product brainstorming](https://github.com/anthropics/knowledge-work-plugins/tree/main/product-management/skills/product-brainstorming) | Explore opportunities, challenge assumptions, and compare product directions. |
+| Anthropic | [Content creation](https://github.com/anthropics/knowledge-work-plugins/tree/main/marketing/skills/content-creation) | Draft marketing content for different channels. |
+| Anthropic | [Internal communications](https://github.com/anthropics/skills/tree/main/skills/internal-comms) | Write leadership updates, newsletters, FAQs, and team reports. |
+| Garry Tan | [Office Hours](https://github.com/garrytan/gstack/tree/main/openclaw/skills/gstack-openclaw-office-hours) | Diagnose customer demand, test a startup idea, and find a narrow first product. |
+| Garry Tan | [CEO Review](https://github.com/garrytan/gstack/tree/main/openclaw/skills/gstack-openclaw-ceo-review) | Challenge a plan's premises, scope, and strategic direction. |
+
+Browse them with `./skill --namespace business`. The two Garry Tan skills are
+the OpenClaw variants published in his official `garrytan/gstack` repository;
+they are not represented as a separate official YC skill collection. These
+variants avoid the main gstack skills' required runtime binaries. Their upstream
+workflow and `memory/` conventions remain unchanged, so project instructions
+still determine where outputs belong; installation is not a guarantee of native
+compatibility with every agent.
+
+The source declarations also discover Anthropic's other product and marketing
+skills. The initial selection deliberately excludes workflows whose
+`../../CONNECTORS.md` context lives outside their skill folder, since this
+manager currently installs each skill folder independently. Connector accounts,
+plugin commands, and MCP configuration are not installed by copying a skill.
+
+### Manifest format
 
 ```json
 {
@@ -120,7 +162,8 @@ after migrating. Operations on the same target are serialized with a file lock.
 Generated files:
 
 - `skills.lock`: exact Git commits and discovered skill inventory; commit this.
-- `.skill-cache/`: cached Git mirrors; ignored by Git.
+- `.skill-cache/`: cached bare Git repositories with shallow revision fetches;
+  ignored by Git. New installations fetch pinned snapshots rather than full history.
 - `.skill-state/`: prepared generations and ownership/operation metadata; ignored.
 - `.agents/skills`: default managed symlink; ignored.
 - `catalog.json` inside the active target: generated routing catalog.

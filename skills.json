@@ -31,6 +31,21 @@
       "repo": "akkolyth/skills",
       "ref": "main",
       "discover": "skills/*/SKILL.md"
+    },
+    "anthropic-product": {
+      "repo": "anthropics/knowledge-work-plugins",
+      "ref": "main",
+      "discover": "product-management/skills/*/SKILL.md"
+    },
+    "anthropic-marketing": {
+      "repo": "anthropics/knowledge-work-plugins",
+      "ref": "main",
+      "discover": "marketing/skills/*/SKILL.md"
+    },
+    "garry": {
+      "repo": "garrytan/gstack",
+      "ref": "main",
+      "discover": "openclaw/skills/*/SKILL.md"
     }
   },
   "namespaces": {
@@ -50,6 +65,13 @@
     ],
     "general": [
       "personal/*"
+    ],
+    "business": [
+      "anthropic/internal-comms",
+      "anthropic-product/product-brainstorming",
+      "anthropic-marketing/content-creation",
+      "garry/gstack-openclaw-office-hours",
+      "garry/gstack-openclaw-ceo-review"
     ]
   }
 }
