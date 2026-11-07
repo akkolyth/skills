@@ -1,3 +1,4 @@
+import curses
 import io
 from contextlib import nullcontext
 from pathlib import Path
@@ -10,7 +11,7 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from skill_manager.viewer import browse, clean, detail, render_tree, tree_nodes, visible_tree
-from skill_manager.interactive import BrowserState, collapsed_leaves, draw, fuzzy_score, open_editor, run, session
+from skill_manager.interactive import BrowserState, collapsed_leaves, draw, fuzzy_score, init_theme, open_editor, run, session
 from skill_manager.cli import Error
 
 
@@ -200,6 +201,28 @@ class ViewerTests(unittest.TestCase):
             draw(screen, self.state())
         screen.clear.assert_not_called()
         screen.noutrefresh.assert_called_once()
+
+    def test_dark_theme_uses_black_background_on_eight_color_terminals(self):
+        screen = Mock()
+        with patch('skill_manager.interactive.curses.has_colors', return_value=True), \
+                patch('skill_manager.interactive.curses.start_color'), \
+                patch('skill_manager.interactive.curses.COLORS', 8, create=True), \
+                patch('skill_manager.interactive.curses.init_pair') as initialize, \
+                patch('skill_manager.interactive.curses.color_pair', side_effect=lambda number: number << 8):
+            theme = init_theme(screen)
+        self.assertEqual(initialize.call_count, 4)
+        self.assertTrue(all(call.args[2] == curses.COLOR_BLACK for call in initialize.call_args_list))
+        screen.bkgd.assert_called_once_with(' ', theme['text'])
+        self.assertFalse(theme['selected'] & curses.A_REVERSE)
+
+    def test_theme_falls_back_without_color_support(self):
+        screen = Mock()
+        with patch('skill_manager.interactive.curses.has_colors', return_value=False), \
+                patch('skill_manager.interactive.curses.init_pair') as initialize:
+            theme = init_theme(screen)
+        initialize.assert_not_called()
+        screen.bkgd.assert_called_once_with(' ', 0)
+        self.assertEqual(theme['prompt'], curses.A_BOLD)
 
     def test_nonterminal_is_actionable(self):
         with patch('sys.stdin', io.StringIO()), self.assertRaisesRegex(ValueError, '--plain'):

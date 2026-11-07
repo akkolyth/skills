@@ -43,6 +43,9 @@ The interactive viewer uses Python's standard curses terminal support. Install
 ./skill list | less              # Piped output stays plain
 ```
 
+The viewer uses a black background, subtle gray borders, a cyan prompt, and a
+yellow selection, with a monochrome fallback for terminals without color.
+
 Navigation is the default: use Up/Down, j/k, or Ctrl-J/Ctrl-K to move. Press `/`
 to enter fuzzy search across namespaces, source identities, and descriptions.
 Esc clears search and returns to navigation; Esc in navigation or Ctrl-C closes
