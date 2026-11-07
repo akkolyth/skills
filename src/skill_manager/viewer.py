@@ -9,6 +9,8 @@ import sys
 import tempfile
 import textwrap
 
+from .cli import Error
+
 
 ANSI = re.compile(r'\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]')
 
@@ -133,30 +135,36 @@ def render_tree(manager, lock, namespace=None, group_by='use-case'):
     return '\n'.join(label for _, label in visible_tree(nodes, roots))
 
 
+def snapshot(manager, lock, namespace):
+    """Prepare a complete viewer snapshot before replacing the displayed state."""
+    skills = [s for s in manager.selected(lock) if namespace is None or s['namespace'] == namespace]
+    active = manager.active() if skills else None
+    target = manager.target.resolve() if active else manager.target
+    rows, previews = [], []
+    for index, skill in enumerate(skills):
+        previews.append(detail(skill, lock['sources'][skill['source']], active, target))
+        rows.append('\t'.join([str(index), clean(skill['namespace']), clean(skill['id']),
+                               clean(skill['description']),
+                               repository_label(lock['sources'][skill['source']]['repo'])]))
+    trees = {mode: tree_nodes(skills, lock, mode) for mode in ('use-case', 'provider')}
+    return skills, rows, previews, trees
+
+
 def browse(manager, lock, namespace=None, query='', group_by='use-case'):
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         raise ValueError('Interactive browsing requires a terminal; use skill list --plain')
     executable = shutil.which('fzf')
     if executable is None:
         raise ValueError('Interactive browsing requires fzf. Install fzf or use skill list --plain')
-    skills = [s for s in manager.selected(lock) if namespace is None or s['namespace'] == namespace]
+    skills, rows, previews, trees = snapshot(manager, lock, namespace)
     if not skills:
         print('No skills match this namespace.')
         return
-    active = manager.active()
-    target = manager.target.resolve() if active else manager.target
-    trees = {mode: tree_nodes(skills, lock, mode) for mode in ('use-case', 'provider')}
     if group_by not in trees:
         raise ValueError('Unknown tree grouping: ' + group_by)
     collapsed_modes = {mode: set() for mode in trees}
     with tempfile.TemporaryDirectory(prefix='skill-viewer-') as temporary:
         folder = Path(temporary)
-        rows = []
-        for index, skill in enumerate(skills):
-            (folder / str(index)).write_text(detail(skill, lock['sources'][skill['source']], active, target))
-            rows.append('\t'.join([str(index), clean(skill['namespace']), clean(skill['id']),
-                                   clean(skill['description']),
-                                   repository_label(lock['sources'][skill['source']]['repo'])]))
         preview = 'cat -- ' + shlex.quote(str(folder)) + '/{1}'
         preview_position = 'down,50%,wrap' if shutil.get_terminal_size().columns < 100 else 'right,55%,wrap'
         command = [executable, '--layout=reverse', '--border', '--delimiter=\t',
@@ -167,7 +175,10 @@ def browse(manager, lock, namespace=None, query='', group_by='use-case'):
         environment.pop('FZF_DEFAULT_COMMAND', None)
         searching = bool(query)
         selected = 0
+        notice = ''
         while True:
+            for index, preview_text in enumerate(previews):
+                (folder / str(index)).write_text(preview_text)
             nodes, roots = trees[group_by]
             collapsed = collapsed_modes[group_by]
             for identity, node in nodes.items():
@@ -183,10 +194,11 @@ def browse(manager, lock, namespace=None, query='', group_by='use-case'):
                 allowed = set(range(len(skills)))
             else:
                 mode = ['--with-nth=2', '--disabled', '--no-sort', '--prompt=skills > ', '--query=',
-                        '--expect=enter,/,tab',
-                        '--header={} | Tab {} | / search | Enter expand/details | j/k move | Esc quit'.format(
+                        '--expect=enter,/,tab,r',
+                        '--header={} | Tab {} | / search | r refresh | Enter expand/details | Esc quit{}'.format(
                             'Use case' if group_by == 'use-case' else 'Provider',
-                            'provider' if group_by == 'use-case' else 'use case')]
+                            'provider' if group_by == 'use-case' else 'use case',
+                            '\n' + notice if notice else '')]
                 bindings += ',change:clear-query,j:down,k:up'
                 visible = visible_tree(nodes, roots, collapsed)
                 ordered = ['{}\t{}'.format(identity, label) for identity, label in visible]
@@ -200,7 +212,7 @@ def browse(manager, lock, namespace=None, query='', group_by='use-case'):
             if result.returncode and not empty_search_escape:
                 raise ValueError('fzf exited with status ' + str(result.returncode))
             lines = result.stdout.splitlines()
-            if not lines or lines[0] not in ('enter', '/', 'esc', 'tab'):
+            if not lines or lines[0] not in ('enter', '/', 'esc', 'tab', 'r'):
                 raise ValueError('fzf returned an invalid action')
             key = lines[0]
             if len(lines) > 1:
@@ -210,7 +222,25 @@ def browse(manager, lock, namespace=None, query='', group_by='use-case'):
                 selected = int(identity)
             elif key == 'enter':
                 raise ValueError('fzf returned no selection')
-            if not searching and key == 'tab':
+            if not searching and key == 'r':
+                print('Refreshing locked skills...', flush=True)
+                try:
+                    with manager.exclusive():
+                        fresh_lock = manager.locked()
+                        manager.refresh(fresh_lock)
+                        fresh_snapshot = snapshot(manager, fresh_lock, namespace)
+                    lock = fresh_lock
+                    skills, rows, previews, trees = fresh_snapshot
+                    if not skills:
+                        print('Refresh complete. No skills match this namespace.')
+                        return
+                    collapsed_modes = {mode: set() for mode in trees}
+                    selected = 0
+                    notice = 'Refreshed {} skills.'.format(len(skills))
+                except (Error, OSError, ValueError, TypeError, KeyError, UnicodeError) as exc:
+                    notice = 'Refresh failed: ' + clean(str(exc))
+                    print(notice, file=sys.stderr, flush=True)
+            elif not searching and key == 'tab':
                 group_by = 'provider' if group_by == 'use-case' else 'use-case'
                 selected = 0
             elif not searching and key == '/':

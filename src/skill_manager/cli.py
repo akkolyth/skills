@@ -1,4 +1,4 @@
-"""Dependency-free declarative manager. Sources are data, never executed."""
+"""Declarative manager with explicitly configured optional shared runtimes."""
 import argparse
 import contextlib
 import fcntl
@@ -12,6 +12,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+
+from . import runtime
 
 
 class Error(Exception):
@@ -149,8 +151,10 @@ class Manager:
         self.lock_path = self.path.with_suffix('.lock')
         for name, source in c['sources'].items():
             slug(name)
-            if not isinstance(source, dict) or set(source) - {'repo', 'ref', 'discover'}:
+            if not isinstance(source, dict) or set(source) - {'repo', 'ref', 'discover', 'runtime'}:
                 raise Error('Invalid source: ' + name)
+            if 'runtime' in source:
+                runtime.validate(source['runtime'])
             if not isinstance(source.get('repo'), str) or not source['repo']:
                 raise Error('Source requires repo: ' + name)
             ref = source.get('ref', 'HEAD')
@@ -311,10 +315,27 @@ class Manager:
         active = self.active()
         old = {s['installed_name']: s for s in active['skills']} if active else {}
         new = {s['installed_name']: dict(s, commit=lock['sources'][s['source']]['commit']) for s in self.selected(lock)}
-        return {'add': sorted(new.keys() - old.keys()), 'remove': sorted(old.keys() - new.keys()),
-                'change': sorted(k for k in new.keys() & old.keys() if new[k] != old[k])}
+        for item in old.values():
+            item.pop('runtime', None)
+        result = {'add': sorted(new.keys() - old.keys()), 'remove': sorted(old.keys() - new.keys()),
+                  'change': sorted(k for k in new.keys() & old.keys() if new[k] != old[k])}
+        previous = (active or {}).get('runtimes', {})
+        desired = self.runtime_specs(lock)
+        if previous or desired:
+            old_specs = {name: info['spec'] for name, info in previous.items()}
+            result['runtimes'] = {'add': sorted(desired.keys() - old_specs.keys()),
+                                  'remove': sorted(old_specs.keys() - desired.keys()),
+                                  'change': sorted(name for name in desired.keys() & old_specs.keys()
+                                                   if desired[name] != old_specs[name])}
+        return result
 
-    def refresh(self, lock):
+    def runtime_specs(self, lock):
+        selected_sources = {skill['source'] for skill in self.selected(lock)}
+        return {name: {'commit': lock['sources'][name]['commit'], 'config': source['runtime']}
+                for name, source in self.config['sources'].items()
+                if name in selected_sources and 'runtime' in source}
+
+    def refresh(self, lock, rebuild_runtimes=False):
         plan = self.plan(lock)
         skills = self.selected(lock)
         snapshots = {}
@@ -333,6 +354,22 @@ class Manager:
         stage = Path(tempfile.mkdtemp(prefix='generation-', dir=str(generations)))
         temp_link = None
         try:
+            runtimes = {}
+            previous_runtimes = (self.active() or {}).get('runtimes', {})
+            for name, spec in self.runtime_specs(lock).items():
+                root = stage / '.runtimes' / name
+                reusable = (None if rebuild_runtimes else
+                            runtime.reusable_path(previous_runtimes.get(name), spec, generations, name))
+                if reusable is not None:
+                    root.parent.mkdir(parents=True, exist_ok=True)
+                    root.symlink_to(reusable, target_is_directory=True)
+                    root = reusable
+                else:
+                    repo, tree = snapshots[name]
+                    runtime.materialize(root, tree, lambda oid: self.blob(repo, oid))
+                    runtime.prepare(root, self.root, spec['config'], repo, spec['commit'], git)
+                    runtime.rewrite_documents(root, spec['config'])
+                runtimes[name] = {'path': str(root), 'spec': spec}
             installed = []
             for skill in skills:
                 peers = {}
@@ -350,19 +387,33 @@ class Manager:
                 prefix = '' if prefix == '.' else prefix + '/'
                 dest = stage / skill['installed_name']
                 dest.mkdir()
+                files = {}
                 for path, (mode, kind, oid) in tree.items():
                     if not path.startswith(prefix) or (not prefix and path.startswith('.git/')):
                         continue
-                    relative = path[len(prefix):]
                     if kind != 'blob' or mode not in ('100644', '100755'):
                         raise Error('Unsupported symlink or submodule in skill: ' + path)
+                    files[path[len(prefix):]] = (mode, self.blob(repo, oid))
+                if skill['source'] in runtimes:
+                    config = self.config['sources'][skill['source']]['runtime']
+                    rendered = runtime.rendered_files(Path(runtimes[skill['source']]['path']),
+                                                      config.get('skill_path'), skill['name'])
+                    for relative, mode, data in rendered or []:
+                        files[relative] = (mode, data)
+                for relative, (mode, data) in files.items():
                     target = dest / safe_path(relative)
                     target.parent.mkdir(parents=True, exist_ok=True)
-                    data = self.blob(repo, oid)
                     if relative == 'SKILL.md':
                         data = rename_skill(data.decode('utf-8'), skill['installed_name']).encode()
                     if '/' not in relative and relative.lower().endswith('.md'):
                         data = rewrite_sibling_links(data.decode('utf-8'), siblings).encode()
+                    if skill['source'] in runtimes and relative.lower().endswith('.md'):
+                        root = Path(runtimes[skill['source']]['path'])
+                        data = runtime.rewrite(data.decode('utf-8'),
+                                               self.config['sources'][skill['source']]['runtime'], root).encode()
+                        if relative == 'SKILL.md':
+                            data = runtime.context(data.decode('utf-8'), root, skill['path'],
+                                                   self.path, skill['source']).encode()
                     target.write_bytes(data)
                     target.chmod(0o755 if mode == '100755' else 0o644)
                 # Keep upstream root license alongside nested skills.
@@ -372,8 +423,11 @@ class Manager:
                             raise Error('License must be a regular file: ' + path)
                         if not (dest / path).exists():
                             (dest / path).write_bytes(self.blob(repo, oid))
-                installed.append(dict(skill, commit=lock['sources'][skill['source']]['commit']))
-            state = {'owner': str(self.path), 'lock': digest(lock), 'skills': installed}
+                item = dict(skill, commit=lock['sources'][skill['source']]['commit'])
+                if skill['source'] in runtimes:
+                    item['runtime'] = runtimes[skill['source']]
+                installed.append(item)
+            state = {'owner': str(self.path), 'lock': digest(lock), 'skills': installed, 'runtimes': runtimes}
             write_json(stage / '.managed.json', state)
             write_json(stage / 'catalog.json', installed)
             self.target.parent.mkdir(parents=True, exist_ok=True)
@@ -397,16 +451,40 @@ class Manager:
 def main(argv=None):
     parser = argparse.ArgumentParser(description='Declarative skill manager (Python 3.10+, Git, POSIX)')
     parser.add_argument('--manifest', default='skills.json', help='manifest path (default: skills.json)')
-    parser.add_argument('command', nargs='?', choices=['update', 'plan', 'refresh', 'list', 'browse', 'tree'])
+    parser.add_argument('command', nargs='?', choices=['update', 'plan', 'refresh', 'list', 'browse', 'tree', 'runtime'])
     parser.add_argument('--namespace', help='filter list by namespace')
     parser.add_argument('--plain', action='store_true', help='print list instead of opening the viewer')
     parser.add_argument('--query', default='', help='initial fuzzy search query for the viewer')
     parser.add_argument('--group-by', choices=['use-case', 'provider'], default='use-case',
                         help='tree grouping (default: use-case)')
-    args = parser.parse_args(argv)
+    parser.add_argument('--rebuild-runtimes', action='store_true',
+                        help='rebuild shared runtimes during refresh instead of reusing them')
+    args, extra = parser.parse_known_args(argv)
     args.command = args.command or 'list'
+    if args.command != 'runtime' and extra:
+        parser.error('unrecognized arguments: ' + ' '.join(extra))
+    if args.command == 'runtime' and (len(extra) < 3 or extra[1] != '--'):
+        parser.error('usage: skill runtime SOURCE -- COMMAND [ARG ...]')
     try:
         manager = Manager(args.manifest)
+        if args.command == 'runtime':
+            lock = manager.locked()
+            source = extra[0]
+            specs = manager.runtime_specs(lock)
+            if source not in specs:
+                raise Error('No selected shared runtime configured for source: ' + source)
+            active = manager.active()
+            record = (active or {}).get('runtimes', {}).get(source)
+            if record is None or record['spec'] != specs[source]:
+                raise Error('Runtime is missing or outdated; run skill refresh')
+            root = (manager.target.resolve() / '.runtimes' / source).resolve()
+            if Path(record['path']) != root or not root.is_dir():
+                raise Error('Installed runtime path does not match the managed generation')
+            command = [runtime.expand(arg, root, manager.root) for arg in extra[2:]]
+            if '/' in command[0] and not Path(command[0]).is_absolute():
+                command[0] = str(root / command[0])
+            result = subprocess.run(command, env=runtime.environment(specs[source]['config'], root, manager.root))
+            return result.returncode
         if args.command in ('list', 'browse', 'tree'):
             lock = manager.locked()
             if args.command == 'tree':
@@ -429,7 +507,8 @@ def main(argv=None):
                     print('Locked {} sources, {} selected skills. Review {}.'.format(len(lock['sources']), len(manager.selected(lock)), manager.lock_path))
                 else:
                     lock = manager.locked()
-                    plan = manager.refresh(lock) if args.command == 'refresh' else manager.plan(lock)
+                    plan = (manager.refresh(lock, rebuild_runtimes=args.rebuild_runtimes)
+                            if args.command == 'refresh' else manager.plan(lock))
                     print(json.dumps(plan, indent=2))
         return 0
     except (Error, OSError, ValueError, TypeError, KeyError, UnicodeError) as exc:

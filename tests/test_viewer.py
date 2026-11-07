@@ -1,4 +1,5 @@
 import io
+from contextlib import nullcontext
 import os
 from pathlib import Path
 import shutil
@@ -7,10 +8,11 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from skill_manager.viewer import browse, clean, detail, render_tree, tree_nodes, visible_tree
+from skill_manager.cli import Error
 
 
 class Terminal(io.StringIO):
@@ -99,7 +101,7 @@ class ViewerTests(unittest.TestCase):
         self.assertIn('code-test-beta', output.getvalue())
         self.assertIn('--disabled', commands[0][0])
         self.assertIn('change:clear-query,j:down,k:up', commands[0][0][-1])
-        self.assertIn('--expect=enter,/,tab', commands[0][0])
+        self.assertIn('--expect=enter,/,tab,r', commands[0][0])
         self.assertNotIn('--disabled', commands[1][0])
         self.assertIn('--expect=enter,esc', commands[1][0])
         self.assertTrue(commands[1][1].startswith('1\t'))
@@ -211,6 +213,53 @@ class ViewerTests(unittest.TestCase):
             browse(self.manager, self.lock, group_by='provider')
         self.assertIn('Provider | Tab use case', ' '.join(run.call_args.args[0]))
         self.assertIn('▾ example (1)', run.call_args.kwargs['input'])
+
+    def test_refresh_reloads_catalog_and_preserves_mode_and_namespace_filter(self):
+        beta = dict(self.skills[0], name='beta', installed_name='code-test-beta', id='test/beta')
+        writing = dict(self.skills[0], name='gamma', namespace='writing', id='test/gamma')
+        self.manager.locked = Mock(return_value=self.lock)
+        self.manager.exclusive = Mock(side_effect=nullcontext)
+        self.manager.refresh = Mock(side_effect=lambda lock: self.skills.extend([beta, writing]))
+        calls = []
+        replies = iter([(0, 'r\n1\texample\n'), (130, '')])
+
+        def run(command, **kwargs):
+            calls.append((command, kwargs['input']))
+            code, output = next(replies)
+            return subprocess.CompletedProcess(command, code, output)
+
+        with patch('sys.stdin', Terminal()), patch('sys.stdout', Terminal()) as output, \
+                patch('skill_manager.viewer.shutil.which', return_value='/usr/bin/fzf'), \
+                patch('skill_manager.viewer.subprocess.run', side_effect=run):
+            browse(self.manager, self.lock, namespace='code', group_by='provider')
+        self.manager.refresh.assert_called_once_with(self.lock)
+        self.manager.exclusive.assert_called_once()
+        self.assertIn('Refreshing locked skills...', output.getvalue())
+        self.assertIn('Provider | Tab use case', ' '.join(calls[1][0]))
+        self.assertIn('beta [test]', calls[1][1])
+        self.assertNotIn('gamma', calls[1][1])
+        self.assertIn('Refreshed 2 skills.', ' '.join(calls[1][0]))
+
+    def test_failed_refresh_keeps_snapshot_and_browser_open(self):
+        self.manager.locked = Mock(return_value=self.lock)
+        self.manager.exclusive = Mock(side_effect=nullcontext)
+        self.manager.refresh = Mock(side_effect=Error('download failed'))
+        calls = []
+        replies = iter([(0, 'r\n1\tcode\n'), (130, '')])
+
+        def run(command, **kwargs):
+            calls.append((command, kwargs['input']))
+            code, output = next(replies)
+            return subprocess.CompletedProcess(command, code, output)
+
+        with patch('sys.stdin', Terminal()), patch('sys.stdout', Terminal()), \
+                patch('sys.stderr', io.StringIO()) as errors, \
+                patch('skill_manager.viewer.shutil.which', return_value='/usr/bin/fzf'), \
+                patch('skill_manager.viewer.subprocess.run', side_effect=run):
+            browse(self.manager, self.lock)
+        self.assertEqual(calls[0][1], calls[1][1])
+        self.assertIn('Refresh failed: download failed', errors.getvalue())
+        self.assertIn('Refresh failed: download failed', ' '.join(calls[1][0]))
 
     def test_missing_fzf_and_nonterminal_are_actionable(self):
         with patch('sys.stdin', io.StringIO()), self.assertRaisesRegex(ValueError, '--plain'):

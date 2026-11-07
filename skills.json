@@ -45,7 +45,71 @@
     "garry": {
       "repo": "garrytan/gstack",
       "ref": "main",
-      "discover": "openclaw/skills/*/SKILL.md"
+      "discover": "*/SKILL.md",
+      "runtime": {
+        "git": true,
+        "skill_path": ".agents/skills/gstack-{name}",
+        "env": {
+          "PATH": "{runtime}/.runtime-tools/node_modules/.bin:{PATH}",
+          "BUN_CMD": "{runtime}/.runtime-tools/node_modules/.bin/bun",
+          "PLAYWRIGHT_BROWSERS_PATH": "{runtime}/.browsers",
+          "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD": "1",
+          "GSTACK_HOME": "{project}/.skill-state/runtime-data/garry",
+          "GSTACK_STATE_ROOT": "{project}/.skill-state/runtime-data/garry"
+        },
+        "paths": [
+          "${HOME}/.claude/skills/gstack",
+          "$HOME/.claude/skills/gstack",
+          "~/.claude/skills/gstack",
+          "${HOME}/.agents/skills/gstack",
+          "$HOME/.agents/skills/gstack",
+          "~/.agents/skills/gstack"
+        ],
+        "prepare": [
+          [
+            "npm",
+            "install",
+            "--prefix",
+            ".runtime-tools",
+            "--no-save",
+            "--package-lock=false",
+            "bun@1.4.2"
+          ],
+          [
+            "{runtime}/.runtime-tools/node_modules/.bin/bun",
+            "install",
+            "--frozen-lockfile"
+          ],
+          [
+            "python3",
+            "-c",
+            "from pathlib import Path; Path('.gstack-installed-hosts').write_text('codex\\n')"
+          ],
+          [
+            "{runtime}/.runtime-tools/node_modules/.bin/bun",
+            "run",
+            "build"
+          ],
+          [
+            "{runtime}/.runtime-tools/node_modules/.bin/bun",
+            "run",
+            "scripts/gen-skill-docs.ts",
+            "--host",
+            "codex",
+            "--install-root",
+            "{runtime}"
+          ],
+          [
+            "{runtime}/bin/gstack-skill-start",
+            "--help"
+          ],
+          [
+            "{runtime}/browse/dist/browse",
+            "--version"
+          ]
+        ],
+        "timeout": 900
+      }
     },
     "matt": {
       "repo": "mattpocock/skills",
@@ -66,27 +130,43 @@
       "humanizer/*",
       "softaworks/*",
       "matt/writing-*",
-      "matt/pr"
+      "matt/pr",
+      "garry/document-*"
     ],
     "review": [
       "obra/*",
       "vercel/web-design-guidelines",
       "matt/code-review",
-      "matt/retro"
+      "matt/retro",
+      "anthropic/discernment-nudge",
+      "garry/devex-review",
+      "garry/health",
+      "garry/retro",
+      "garry/review"
     ],
     "design": [
       "anthropic/frontend-design",
-      "matt/prototype"
+      "matt/prototype",
+      "anthropic/algorithmic-art",
+      "anthropic/brand-guidelines",
+      "anthropic/canvas-design",
+      "anthropic/slack-gif-creator",
+      "anthropic/theme-factory",
+      "garry/design-*",
+      "garry/diagram",
+      "garry/ios-design-review"
     ],
     "architecture": [
       "vercel/composition-patterns",
       "matt/codebase-design",
       "matt/domain-modeling",
       "matt/improve-codebase-architecture",
-      "matt/software-factory"
+      "matt/software-factory",
+      "garry/deslop-shared-libs"
     ],
     "debugging": [
-      "matt/diagnosing-bugs"
+      "matt/diagnosing-bugs",
+      "garry/ios-fix"
     ],
     "planning": [
       "matt/grill*",
@@ -94,25 +174,53 @@
       "matt/to-spec",
       "matt/to-tickets",
       "matt/wayfinder",
-      "matt/to-questionnaire"
+      "matt/to-questionnaire",
+      "garry/autoplan",
+      "garry/plan-design-review",
+      "garry/plan-devex-review",
+      "garry/plan-eng-review",
+      "garry/plan-tune",
+      "garry/spec"
     ],
     "implementation": [
       "vercel/react-best-practices",
-      "matt/implement*"
+      "matt/implement*",
+      "anthropic/claude-api",
+      "anthropic/mcp-builder",
+      "anthropic/web-artifacts-builder",
+      "garry/codex"
     ],
     "testing": [
       "matt/tdd",
-      "matt/migrate-to-shoehorn"
+      "matt/migrate-to-shoehorn",
+      "anthropic/webapp-testing",
+      "garry/benchmark*",
+      "garry/eval-plan",
+      "garry/ios-qa",
+      "garry/qa*",
+      "garry/test-audit",
+      "garry/ubicloud",
+      "garry/verify"
     ],
     "setup": [
       "matt/setup-*",
       "matt/git-guardrails-claude-code",
-      "matt/wizard"
+      "matt/wizard",
+      "anthropic/skill-creator",
+      "garry/gstack-upgrade",
+      "garry/ios-clean",
+      "garry/ios-sync",
+      "garry/setup-deploy",
+      "garry/setup-gbrain",
+      "garry/skillify",
+      "garry/write-skill"
     ],
     "learning": [
       "matt/teach",
       "matt/wait-what",
-      "matt/scaffold-exercises"
+      "matt/scaffold-exercises",
+      "anthropic/academy-guide",
+      "garry/learn"
     ],
     "research": [
       "matt/research"
@@ -120,22 +228,56 @@
     "coordination": [
       "matt/chief-of-staff",
       "matt/*handoff",
-      "matt/triage"
+      "matt/triage",
+      "garry/captain",
+      "garry/context-*",
+      "garry/landing-report",
+      "garry/runaway-stopper",
+      "garry/sync-gbrain"
     ],
     "business": [
       "anthropic-product/product-brainstorming",
-      "garry/gstack-openclaw-office-hours",
-      "garry/gstack-openclaw-ceo-review"
+      "garry/office-hours",
+      "garry/plan-ceo-review"
     ],
     "general": [
       "personal/*",
       "matt/ask-matt"
     ],
     "git": [
-      "github/git-commit"
+      "github/git-commit",
+      "garry/modernize",
+      "garry/ship"
+    ],
+    "documents": [
+      "anthropic/docx",
+      "anthropic/pdf",
+      "anthropic/pptx",
+      "anthropic/xlsx",
+      "garry/make-pdf"
+    ],
+    "browser": [
+      "garry/browse",
+      "garry/open-gstack-browser",
+      "garry/pair-agent",
+      "garry/scrape",
+      "garry/setup-browser-cookies"
+    ],
+    "security": [
+      "garry/careful",
+      "garry/cso",
+      "garry/freeze",
+      "garry/guard",
+      "garry/unfreeze"
+    ],
+    "deployment": [
+      "garry/canary",
+      "garry/land-and-deploy"
     ]
   },
   "fallbacks": {
-    "matt": "general"
+    "matt": "general",
+    "anthropic": "general",
+    "garry": "general"
   }
 }

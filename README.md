@@ -5,7 +5,8 @@ upstream skills automatically and install exactly the locked selection. No copie
 upstream skill contents belong in this repository.
 
 Requires Python 3.10+, Git, and a POSIX filesystem supporting symlinks and `flock`.
-No Python packages or upstream installer scripts are required.
+The manager itself needs no Python packages. Runtime-enabled sources may require
+additional tools and explicitly declared preparation commands.
 
 ## Quick start
 
@@ -48,8 +49,10 @@ the viewer. `--query` starts directly in search mode. Use Ctrl-D/Ctrl-U to scrol
 the preview, F2 to toggle it, and Enter to print the selected skill's details.
 The preview shows the description, pinned provenance, recorded installation
 status, and installed `SKILL.md` when available (up to 64 KiB). Narrow terminals
-place the preview below the list. Browse works offline from the lockfile and
-never installs, updates, or holds the installation lock while you explore.
+place the preview below the list. Ordinary browsing works offline from the
+lockfile and does not change the installation or hold the installation lock.
+Press `r` in navigation mode to refresh and reload; this may fetch missing pinned
+sources and run explicitly declared preparation commands for changed runtimes.
 The browser uses its own fzf options so custom `FZF_DEFAULT_OPTS` cannot alter
 selection or preview behavior. Plain listing does not require fzf.
 
@@ -105,8 +108,12 @@ skills from different publishers appear together under `writing`.
 | `coordination` | Coordinate agents, hand off work, and triage incoming issues. |
 | `business` | Validate demand and review product strategy and scope. |
 | `general` | Select a workflow or route a task; retain newly discovered skills awaiting categorization. |
+| `documents` | Create, edit, and convert Word, PDF, presentation, and spreadsheet files. |
+| `browser` | Drive browser sessions, inspect pages, and extract web content. |
+| `security` | Audit security and apply safeguards to agent editing sessions. |
+| `deployment` | Deploy changes and monitor a release after deployment. |
 
-All 54 selected skills are assigned once. Source names such as `matt` remain
+All 130 selected skills are assigned once. Source names such as `matt` remain
 stable provenance IDs, not browsing categories.
 
 ### Business selection
@@ -117,18 +124,15 @@ publishers' own repositories:
 | Publisher | Skill | Purpose |
 | --- | --- | --- |
 | Anthropic | [Product brainstorming](https://github.com/anthropics/knowledge-work-plugins/tree/main/product-management/skills/product-brainstorming) | Explore opportunities, challenge assumptions, and compare product directions. |
-| Garry Tan | [Office Hours](https://github.com/garrytan/gstack/tree/main/openclaw/skills/gstack-openclaw-office-hours) | Diagnose customer demand, test a startup idea, and find a narrow first product. |
-| Garry Tan | [CEO Review](https://github.com/garrytan/gstack/tree/main/openclaw/skills/gstack-openclaw-ceo-review) | Challenge a plan's premises, scope, and strategic direction. |
+| Garry Tan | [Office Hours](https://github.com/garrytan/gstack/tree/main/office-hours) | Diagnose customer demand, test a startup idea, and find a narrow first product. |
+| Garry Tan | [CEO Review](https://github.com/garrytan/gstack/tree/main/plan-ceo-review) | Challenge a plan's premises, scope, and strategic direction. |
 
 Content creation and internal communications are in `writing`, alongside the
 other prose skills. Browse strategy skills with `./skill --namespace business`.
-The two Garry Tan skills are
-the OpenClaw variants published in his official `garrytan/gstack` repository;
-they are not represented as a separate official YC skill collection. These
-variants avoid the main gstack skills' required runtime binaries. Their upstream
-workflow and `memory/` conventions remain unchanged, so project instructions
-still determine where outputs belong; installation is not a guarantee of native
-compatibility with every agent.
+The Garry Tan skills now use the primary Gstack collection with its shared
+runtime, replacing the earlier two portable OpenClaw variants. These are
+Garry's own skills, not a separate official YC skill collection. Project
+instructions still determine how an upstream workflow applies to a project.
 
 The source declarations also discover Anthropic's other product and marketing
 skills. The initial selection deliberately excludes workflows whose
@@ -138,6 +142,13 @@ plugin commands, and MCP configuration are not installed by copying a skill.
 
 ### Complete source collections
 
+All 19 skills from [`anthropics/skills`](https://github.com/anthropics/skills/tree/main/skills)
+and all 62 primary skills from [`garrytan/gstack`](https://github.com/garrytan/gstack)
+are included. Gstack's host-specific copies and browser-skill examples are not
+separate copies of these primary skills. Document skills can require their own
+Python or system tools when used; including a skill does not install every
+optional application dependency.
+
 All 39 skills from [`mattpocock/skills`](https://github.com/mattpocock/skills) are
 included, spread across their concrete use cases above. That includes the eight
 upstream `in-progress` skills; categorizing them does not imply that experimental
@@ -145,14 +156,16 @@ workflows have been reviewed for every agent.
 
 One `skills/**/SKILL.md` source glob discovers the entire collection. Namespace
 selectors classify recognizable families, such as `matt/writing-*`, and specific
-workflows. The manifest's `"fallbacks": {"matt": "general"}` keeps any newly
-discovered Matt skill installed even if no category selector matches it yet.
+workflows. The manifest's `fallbacks` send unmatched discoveries from the full
+Anthropic, Gstack, and Matt collections to `general`, so a newly discovered skill
+remains included even if no category selector matches it yet.
 It appears under `general` until a more specific selector is added; the source
 and its description remain searchable. No new source or per-skill registry entry
 is required to discover it.
 
-Bundled resources and scripts are installed, but no setup script or skill runs
-during import. Direct sibling links in root Markdown files, such as
+Bundled resources and scripts are installed. Sources without a `runtime` block
+remain data-only imports. Runtime preparation runs only the commands explicitly
+declared in the manifest, during refresh. Direct sibling links in root Markdown files, such as
 `chief-of-staff`'s `../retro/SKILL.md`, are rewritten to selected namespaced
 folders, including uniquely selected siblings in another category. Upstream
 slash-command names, plugin metadata, and external dependencies still follow
@@ -212,6 +225,74 @@ references are not rewritten. Skills depending on their original invocation
 name or unselected sibling skills may need adaptation. The manager installs data;
 it does not guarantee that every upstream workflow is compatible with your agent.
 
+## Shared runtimes
+
+A source can declare a `runtime` block when several of its skills depend on
+shared files or binaries outside their individual folders. Refresh materializes
+the full pinned source tree under the generation's `.runtimes/<source>/`, then
+runs its declared preparation commands before activating the generation.
+An unchanged runtime is reused by later generations, so refreshing the viewer
+does not reinstall dependencies or rebuild shared binaries.
+Use `./skill refresh --rebuild-runtimes` to rebuild shared tools explicitly, for
+example after a generated runtime file was deleted or modified. Ordinary refresh
+recreates installed skill files but does not audit every cached runtime artifact.
+
+```json
+"runtime": {
+  "prepare": [["bun", "install", "--frozen-lockfile"]],
+  "env": {"EXAMPLE_CACHE": "{runtime}/.cache"},
+  "paths": ["~/.claude/skills/example"],
+  "git": true,
+  "timeout": 900
+}
+```
+
+`prepare` is a list of argument arrays, not shell command strings. Commands run
+with the runtime as their working directory; `{runtime}` and `{project}` in
+arguments and environment values expand to their absolute paths. `git` enables
+independent pinned Git metadata for helpers that inspect their own checkout.
+`paths` lists original runtime-root prefixes to rewrite in installed Markdown.
+Runtime-backed skills also receive their concrete runtime and source-skill paths.
+Incoming environment placeholders such as `{PATH}` can be used in `env`.
+`skill_path` optionally selects generated skill folders, with `{name}` replaced
+by the discovered skill directory name. Generated files overlay the pinned
+original skill folder, preserving bundled references, templates, and scripts.
+Missing generated folders use the original skill folder.
+
+Run a shared tool with its configured environment from your project directory:
+
+```sh
+./skill runtime garry -- bin/gstack-skill-start --help
+./skill runtime garry -- browse/dist/browse --version
+```
+
+The launcher preserves the caller's working directory. It requires a current
+lockfile and matching installed runtime. Installed skills include this invocation
+guidance so managed Bun and other runtime dependencies are available on every run.
+
+The Gstack runtime installs Bun 1.4.2 inside its own directory, uses its frozen
+dependency lockfile, builds shared tools, and renders Codex-native skill files.
+It does not run Gstack's global setup or register agent hooks. Chromium downloads
+remain lazy, and platform-specific skills still require their platform tools.
+Mutable Gstack state is kept separately in `.skill-state/runtime-data/garry`,
+so it survives runtime upgrades and removal of binary snapshots.
+
+Preparation is an explicit execution option, not a sandbox: commands can access
+the same machine as the manager. Declare commands that build the staged runtime
+without registering global agent plugins or starting persistent services. A build
+failure leaves the active installation unchanged; external side effects of a
+command cannot be rolled back by switching the managed symlink.
+
+Removing a source or its runtime declaration removes its runtime from the next
+active generation. Previous generations remain on disk for existing readers,
+like previous skill installations. Shared runtime revisions follow `skills.lock`;
+refresh does not independently upgrade them.
+
+Press `r` in the viewer's navigation mode to refresh the locked installation and
+reload its tree and previews. The view mode and namespace filter are preserved.
+In search mode, `r` remains ordinary text. A failed refresh keeps the previous
+installation and viewer snapshot. This action does not run `update`.
+
 ## Refresh and removals
 
 Change namespace selectors or sources, then run `update`, review `plan`, and run
@@ -243,8 +324,10 @@ Generated files:
 
 Old generations remain available so readers already using them are not broken.
 There is no automatic garbage collection yet. Keep `.skill-state` while its
-managed symlink is in use. Neither update nor refresh executes upstream scripts;
-selected symlinks and submodules are rejected rather than followed.
+managed symlink is in use. Update never runs preparation commands; refresh runs
+only explicitly declared runtime preparation. Skill-folder symlinks and submodules
+are rejected. Runtime snapshots may contain safe relative symlinks within their
+source tree; escaping links and submodules are rejected.
 
 ## Init skill
 
