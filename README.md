@@ -1,221 +1,92 @@
 # Skills
 
-A declarative skill manager. Keep sources and namespace selectors in Git; discover
-upstream skills automatically and install exactly the locked selection. No copied
-upstream skill contents belong in this repository.
+My collection of agent skills, with a small Python tool to manage them. I keep source repositories and selection rules in `skills.json`, pin their revisions in `skills.lock`, and install the selected skills into a local directory. Upstream skill contents stay in their own repositories.
 
-Requires Python 3.10+, Git, and a POSIX filesystem supporting symlinks and `flock`.
-The manager itself needs no Python packages. Runtime-enabled sources may require
-additional tools and explicitly declared preparation commands.
+Skills are grouped by the work they help with—writing, debugging, design, review, and other tasks—so related workflows appear together regardless of who published them. The collection also includes my [core workflow](skills/general-core/SKILL.md) and [catalog router](skills/general-init/SKILL.md).
 
-## Quick start
+## Get started
+
+You need Python 3.10+, Git, and a POSIX filesystem with symlinks and `flock`. The manager uses the Python standard library. The terminal browser also needs Python's curses support; opening a skill from the browser requires Neovim.
 
 ```sh
-./skill update                 # Resolve upstream refs and write skills.lock
-./skill list                   # Browse selected names, identities, descriptions
+git clone https://github.com/akkolyth/skills.git
+cd skills
+./skill list --plain          # Inspect the locked selection
+./skill plan                  # Preview installation changes
+./skill refresh               # Install the locked selection
+```
+
+The included manifest installs into this checkout's `.agents/skills`. It leaves global agent configuration alone. Configure Git authentication for any private sources before refreshing; if you use GitHub CLI, `gh auth setup-git` configures its credential helper.
+
+Review the manifest before installing. Its Gstack source declares runtime preparation commands that install a private Bun runtime and build shared tools. Those commands run during `refresh` with your user permissions. Other skills may need additional tools when you use them.
+
+Run commands from this repository's root. To use a manifest elsewhere, pass `--manifest /absolute/path/skills.json`.
+
+## Everyday use
+
+`update` accepts changes from upstream. `refresh` installs the revisions already in the lockfile. Keeping those steps separate lets you review an update before using it.
+
+```sh
+./skill update                # Resolve source refs and write skills.lock
+git diff -- skills.lock      # Review new revisions and discovered skills
+./skill plan                  # Inspect additions, changes, and removals
+./skill refresh               # Apply the reviewed selection
+```
+
+Commit `skills.json` and `skills.lock` together when changing the selection. After editing the manifest, run `update` to produce a matching lockfile.
+
+### Browse the collection
+
+```sh
+./skill                         # Open the terminal browser
+./skill browse --query review    # Start with a fuzzy search
 ./skill list --namespace writing
-./skill plan                   # Preview additions, changes, and removals
-./skill refresh                # Reconcile the entire selected set
-```
-
-Commit `skills.json` and `skills.lock` together. `refresh` uses locked commits;
-only `update` accepts upstream changes. Review the lockfile diff before refreshing.
-The included manifest installs into this checkout's `.agents/skills`, never your
-global agent configuration. Run commands from the repository root, or pass
-`--manifest /absolute/path/skills.json` before the command.
-
-The default selection includes this repository's own init skill through the
-`personal` source. This repository is private; configure Git authentication
-before resolving it on another machine. If you use GitHub CLI, run
-`gh auth setup-git` once. Git credentials are never stored in the manifest or lock.
-
-## Interactive viewer
-
-The interactive viewer uses Python's standard curses terminal support. Install
-`nvim` to open selected skill files, then run:
-
-```sh
-./skill                         # Interactive browser in a terminal
-./skill list                    # Same browser in a terminal
-./skill browse --query review    # Open with an initial fuzzy query
-./skill browse --namespace review
-./skill list --plain             # Stable tab-separated output
-./skill list | less              # Piped output stays plain
-```
-
-The viewer uses a black background, subtle gray borders, a cyan prompt, and a
-yellow selection, with a monochrome fallback for terminals without color.
-
-Navigation is the default: use Up/Down, j/k, or Ctrl-J/Ctrl-K to move. Press `/`
-to enter fuzzy search across namespaces, source identities, and descriptions.
-Esc clears search and returns to navigation; Esc in navigation or Ctrl-C closes
-the viewer. `--query` starts directly in search mode. Use Ctrl-D/Ctrl-U to scroll
-the preview and F2 to toggle it. Enter on a skill opens its installed `SKILL.md`
-in `nvim -R`; quit with `:q` to return to the same position in the viewer.
-The preview shows the description, pinned provenance, recorded installation
-status, and installed `SKILL.md` when available (up to 64 KiB). Narrow terminals
-place the preview below the list. Ordinary browsing works offline from the
-lockfile and does not change the installation or hold the installation lock.
-Press `r` in navigation mode to refresh and reload; this may fetch missing pinned
-sources and run explicitly declared preparation commands for changed runtimes.
-Tree navigation, search, and mode changes update one persistent terminal screen.
-The viewer temporarily suspends its screen only while the external editor runs.
-
-## Tree view
-
-Two tree modes show the same selected skills:
-
-- **Use case** (default): namespace → repository → skill.
-- **Provider**: publisher → repository → namespace → skill. GitHub publishers
-  are repository owners, such as `anthropics` or `mattpocock`. For other Git
-  hosts and local repositories, the repository label is the provider fallback.
-
-```sh
+./skill list --plain             # Print tab-separated output
 ./skill tree --group-by use-case
 ./skill tree --group-by provider
-./skill --group-by provider
-./skill tree --group-by provider --namespace business
 ```
 
-Namespace filtering works in both modes. Multiple source aliases from the same
-repository share one repository branch; leaf labels retain their source aliases
-so similarly named skills stay distinguishable.
+In a terminal, `./skill list` opens the browser too. Piped output stays plain. Browsing reads the lockfile and works offline; installed files provide the preview when available.
 
-The interactive browser initially shows only top-level use cases or providers;
-all branches start collapsed. Press **a** to expand or collapse the whole current
-tree. Press **Tab** while navigating
-to switch between use case and provider modes. Each mode retains its own collapsed
-branches. Enter on a group collapses or expands it; Right expands, and Left
-collapses or moves to the parent. Enter on a skill opens it in `nvim`.
-Press `/` to search skills by namespace, repository, source identity, or full
-description. Search results are flat; Esc returns to the tree and retains collapsed
-branches. Tree changes preserve the current selection without restarting the
-terminal screen. The printable `tree` command still includes all skill leaves.
-
-## Desired state
-
-### Categories follow the task
-
-Namespaces describe what you want to do, independent of the skill's author.
-The tree keeps the repository below the namespace as provenance, so writing
-skills from different publishers appear together under `writing`.
-
-| Namespace | Use case |
+| Key | Action |
 | --- | --- |
-| `writing` | Draft docs, articles, PR descriptions, marketing copy, and team communications; edit prose. |
-| `review` | Review code or interfaces and reflect on completed work. |
-| `git` | Stage related changes and create conventional Git commits with [GitHub’s git-commit skill](https://github.com/github/awesome-copilot/tree/main/skills/git-commit). |
-| `design` | Design interfaces and explore visual prototypes. |
-| `architecture` | Design module boundaries, component APIs, domain models, and software systems. |
-| `debugging` | Diagnose bugs and regressions. |
-| `planning` | Clarify requirements and turn ideas into specs, decisions, and tickets. |
-| `implementation` | Implement specs and optimize application code. |
-| `style` | Apply language-specific coding conventions and formatting guides. |
-| `testing` | Develop test-first and improve test fixtures. |
-| `setup` | Configure repositories, hooks, architecture tooling, and guided setup steps. |
-| `learning` | Learn concepts, clarify explanations, and create exercises. |
-| `research` | Investigate questions using primary sources. |
-| `coordination` | Coordinate agents, hand off work, and triage incoming issues. |
-| `business` | Validate demand and review product strategy and scope. |
-| `general` | Select a workflow or route a task; retain newly discovered skills awaiting categorization. |
-| `documents` | Create, edit, and convert Word, PDF, presentation, and spreadsheet files. |
-| `browser` | Drive browser sessions, inspect pages, and extract web content. |
-| `security` | Audit security and apply safeguards to agent editing sessions. |
-| `deployment` | Deploy changes and monitor a release after deployment. |
+| Up/Down, `j`/`k`, Ctrl-J/Ctrl-K | Move through the tree |
+| Enter | Expand a group or open a skill in `nvim -R` |
+| Right / Left | Expand / collapse a group, or move to its parent |
+| `a` | Expand or collapse the whole tree |
+| Tab | Switch between use-case and provider grouping |
+| `/` | Search names, namespaces, repositories, and descriptions |
+| Esc | Clear search, then return to navigation; exit from navigation |
+| Ctrl-D / Ctrl-U | Scroll the preview |
+| F2 | Show or hide the preview |
+| `r` | Refresh the locked installation and reload the browser |
+| Ctrl-C | Exit |
 
-All 155 selected skills are assigned once. Source names such as `matt` remain
-stable provenance IDs, not browsing categories.
+Each tree mode remembers its collapsed branches. Search results are flat; leaving search restores the tree. Quit Neovim with `:q` to return to the browser. In search mode, `r` is ordinary text.
 
-### Compact core workflow
+## The collection
 
-Start ordinary coding and writing tasks with `general-personal-general-core`.
-Its compact defaults route to Ponytail, Google Python style, GitHub's commit
-workflow, Matt's PR writing, Anthropic doc coauthoring, clear writing, and the
-humanizer only when needed. Keep
-`general-personal-general-init` for discovering workflows outside that set.
-This keeps the entry context small instead of loading five complete skills.
+The manifest draws from Anthropic, Vercel, Gstack, Matt Pocock, GitHub, Google style guides, anti-slop, and other sources. See [skills.json](skills.json) for the selection rules and use the browser for the current inventory.
 
-The core overrides upstream defaults: no forced 80-column wrapping; lowercase
-Conventional Commit subjects without bodies; no automatic AI attribution in PR
-descriptions or commit trailers. Current user instructions and mandatory project
-rules take precedence. PR descriptions follow repository templates with detail
-scaled to the change; PRs are optional when the user and repository allow direct
-pushes to `main` or `master`. Installing the core makes it discoverable; it does not
-add an automatic session hook or change another project's instructions.
+The default grouping follows tasks such as `writing`, `review`, `implementation`, `planning`, `design`, `testing`, `documents`, and `coordination`. Provider grouping shows the same skills by publisher and repository. Source aliases remain part of each skill's identity.
 
-### Anti-slop collection
+### My core workflow
 
-The six skills from [anti-slop](https://github.com/miqdadbadjuber/anti-slop)
-include a shared core in `general`, comment hygiene in `review`, prose editing
-in `writing`, and visual, responsive-layout, and accessibility guidance in
-`design`. Each supplement requires the core. When upstream instructions say
-to read `antislop.md`, read
-`.agents/skills/general-antislop-antislop/SKILL.md` from this checkout; upstream
-skill contents retain their original filenames and wording.
+`general-personal-general-core` is the entry point for ordinary coding and writing tasks. It keeps the common defaults short and loads specialist guidance when needed: minimal changes, Python style, commit and PR writing, documentation, clear prose, and humanizer editing. `general-personal-general-init` helps find workflows outside that set.
 
-The accessibility skill includes its contrast checker and reference documents.
-Run the checker with
-`python3 .agents/skills/design-antislop-antislop-human/contrast-check.py` followed
-by foreground and background hex colors. This installation does not register
-the optional MCP server or install agent hooks. Update or remove these skills
-through this manager's manifest and lockfile, rather than the upstream installer.
+The core records my preferences: preserve readable formatting without forced 80-column wrapping, use lowercase Conventional Commit subjects without bodies, and omit automatic AI attribution. User instructions and mandatory project rules take precedence. Installing the core makes it available to an agent; it does not add a session hook or change another project's instructions.
 
-### Business selection
+### Upstream workflows
 
-The `business` namespace contains three product-strategy skills from the
-publishers' own repositories:
+Selected skills include their bundled references, scripts, and repository-root license and notice files. Experimental workflows retain their upstream status. A copied skill does not configure connector accounts, register an MCP server, install an agent plugin, or supply every external tool it might call.
 
-| Publisher | Skill | Purpose |
-| --- | --- | --- |
-| Anthropic | [Product brainstorming](https://github.com/anthropics/knowledge-work-plugins/tree/main/product-management/skills/product-brainstorming) | Explore opportunities, challenge assumptions, and compare product directions. |
-| Garry Tan | [Office Hours](https://github.com/garrytan/gstack/tree/main/office-hours) | Diagnose customer demand, test a startup idea, and find a narrow first product. |
-| Garry Tan | [CEO Review](https://github.com/garrytan/gstack/tree/main/plan-ceo-review) | Challenge a plan's premises, scope, and strategic direction. |
+For the anti-slop collection, references to `antislop.md` mean the installed `general-antislop-antislop/SKILL.md`. Its supplements use that shared core. Manage these skills through this manifest and lockfile rather than a separate upstream installer.
 
-Content creation and internal communications are in `writing`, alongside the
-other prose skills. Browse strategy skills with `./skill --namespace business`.
-The Garry Tan skills now use the primary Gstack collection with its shared
-runtime, replacing the earlier two portable OpenClaw variants. These are
-Garry's own skills, not a separate official YC skill collection. Project
-instructions still determine how an upstream workflow applies to a project.
+Some discovered workflows are deliberately unselected because they need context outside their skill folders, such as a parent `CONNECTORS.md`. Review an upstream workflow's assumptions before adding it.
 
-The source declarations also discover Anthropic's other product and marketing
-skills. The initial selection deliberately excludes workflows whose
-`../../CONNECTORS.md` context lives outside their skill folder, since this
-manager currently installs each skill folder independently. Connector accounts,
-plugin commands, and MCP configuration are not installed by copying a skill.
+## Configure your selection
 
-### Complete source collections
-
-All 19 skills from [`anthropics/skills`](https://github.com/anthropics/skills/tree/main/skills)
-and all 62 primary skills from [`garrytan/gstack`](https://github.com/garrytan/gstack)
-are included. Gstack's host-specific copies and browser-skill examples are not
-separate copies of these primary skills. Document skills can require their own
-Python or system tools when used; including a skill does not install every
-optional application dependency.
-
-All 39 skills from [`mattpocock/skills`](https://github.com/mattpocock/skills) are
-included, spread across their concrete use cases above. That includes the eight
-upstream `in-progress` skills; categorizing them does not imply that experimental
-workflows have been reviewed for every agent.
-
-One `skills/**/SKILL.md` source glob discovers the entire collection. Namespace
-selectors classify recognizable families, such as `matt/writing-*`, and specific
-workflows. The manifest's `fallbacks` send unmatched discoveries from the full
-Anthropic, Gstack, and Matt collections to `general`, so a newly discovered skill
-remains included even if no category selector matches it yet.
-It appears under `general` until a more specific selector is added; the source
-and its description remain searchable. No new source or per-skill registry entry
-is required to discover it.
-
-Bundled resources and scripts are installed. Sources without a `runtime` block
-remain data-only imports. Runtime preparation runs only the commands explicitly
-declared in the manifest, during refresh. Direct sibling links in root Markdown files, such as
-`chief-of-staff`'s `../retro/SKILL.md`, are rewritten to selected namespaced
-folders, including uniquely selected siblings in another category. Upstream
-slash-command names, plugin metadata, and external dependencies still follow
-upstream conventions; separate agent plugins are not installed.
-
-### Manifest format
+A minimal manifest looks like this:
 
 ```json
 {
@@ -229,57 +100,32 @@ upstream conventions; separate agent plugins are not installed.
     }
   },
   "namespaces": {
-    "code": ["vercel/*"]
+    "implementation": ["vercel/*"]
   }
 }
 ```
 
-Sources accept GitHub `owner/repo`, HTTPS/SSH Git URLs, `file://` URLs, and local
-Git repository paths (relative to the manifest). `ref` defaults to `HEAD`.
-Discovery globs are rooted at the repository: `*` matches one path component,
-`**` matches zero or more. Set `discover` to `SKILL.md` for a root-level skill.
-The manager discovers names, descriptions, paths, and commits; there is no
-handwritten per-skill registry.
+Sources accept GitHub `owner/repo` names, HTTPS or SSH Git URLs, `file://` URLs, and local Git paths relative to the manifest. `ref` defaults to `HEAD`.
 
-A discovered skill has a stable source identity such as
-`vercel/react-best-practices`, using its directory name. Root skills use their
-frontmatter name. Namespace selectors match these identities using shell-style
-wildcards. New matching upstream skills appear when you next run `update`.
-Explicit selectors give smaller curated sets; a typo matching nothing fails.
-Duplicate matches within a namespace are deduplicated. The same skill may be
-selected in multiple namespaces. Optional `fallbacks` map a source ID to the
-namespace for skills from that source which match no explicit namespace selector.
-Explicit matches take precedence, so a fallback does not duplicate a categorized
-skill. Remove a source's fallback if you want only its explicitly selected skills.
+Discovery globs start at the repository root: `*` matches one path component and `**` matches zero or more. Use `SKILL.md` for a root-level skill. The manager discovers names, descriptions, paths, and commits from these files, so each skill needs no separate registry entry.
 
-Installed names are `namespace-source-skill`, for example
-`implementation-vercel-react-best-practices`. Both the installed folder and frontmatter
-`name` use that name. Names exceeding 64 characters and ambiguous concatenations
-fail rather than silently collide. Other frontmatter, resources, and scripts are
-preserved; repository-root license/notice files accompany nested skills.
+A source identity such as `vercel/react-best-practices` uses the source alias and skill directory name. Root-level skills use their frontmatter name. Namespace selectors match these identities with shell-style wildcards. A selector that matches nothing fails; duplicate matches within one namespace are deduplicated. You can select the same skill in several namespaces.
 
-Direct `../skill-name/` links in root Markdown files are rewritten for selected
-siblings from the same source. A sibling in the same namespace takes precedence;
-otherwise a uniquely selected sibling in another namespace is used. Ambiguous
-cross-namespace references need explicit adaptation. Ancestor paths and nested
-resource files remain unchanged.
+Optional `fallbacks` map source aliases to a namespace for discoveries that match no explicit selector. The included manifest uses `general` as a fallback for the complete Anthropic, Gstack, and Matt collections. Newly discovered skills therefore remain available after `update` while awaiting a more specific category.
 
-**Naming limitation:** slash commands, tool metadata, and other cross-skill
-references are not rewritten. Skills depending on their original invocation
-name or unselected sibling skills may need adaptation. The manager installs data;
-it does not guarantee that every upstream workflow is compatible with your agent.
+Installed names combine namespace, source, and skill: `implementation-vercel-react-best-practices`. The folder and frontmatter `name` both use that name. Ambiguous names and names longer than 64 characters fail rather than collide.
+
+Direct sibling links such as `../other-skill/` in root Markdown files are rewritten to selected installed names. A sibling in the same namespace takes precedence; otherwise a uniquely selected sibling in another namespace is used. Ancestor paths and nested resources remain unchanged. Slash commands, tool metadata, and other references keep their upstream names and may need adaptation.
+
+### Personal skills
+
+Add personal skills under [`skills/`](skills/). The `personal` source discovers them from this repository's published revision. Commit and publish a new skill, then run `update` and `refresh` to include it in the installation.
+
+The included manifest selects these skills with `"general": ["personal/*"]`. Their installed names include `general-personal-general-core` and `general-personal-general-init`. The init skill reads the generated `catalog.json` and loads relevant guidance; it does not install skills or override project instructions.
 
 ## Shared runtimes
 
-A source can declare a `runtime` block when several of its skills depend on
-shared files or binaries outside their individual folders. Refresh materializes
-the full pinned source tree under the generation's `.runtimes/<source>/`, then
-runs its declared preparation commands before activating the generation.
-An unchanged runtime is reused by later generations, so refreshing the viewer
-does not reinstall dependencies or rebuild shared binaries.
-Use `./skill refresh --rebuild-runtimes` to rebuild shared tools explicitly, for
-example after a generated runtime file was deleted or modified. Ordinary refresh
-recreates installed skill files but does not audit every cached runtime artifact.
+Some skill collections depend on files or binaries outside an individual skill folder. A source can declare a `runtime` block to prepare those dependencies:
 
 ```json
 "runtime": {
@@ -291,99 +137,48 @@ recreates installed skill files but does not audit every cached runtime artifact
 }
 ```
 
-`prepare` is a list of argument arrays, not shell command strings. Commands run
-with the runtime as their working directory; `{runtime}` and `{project}` in
-arguments and environment values expand to their absolute paths. `git` enables
-independent pinned Git metadata for helpers that inspect their own checkout.
-`paths` lists original runtime-root prefixes to rewrite in installed Markdown.
-Runtime-backed skills also receive their concrete runtime and source-skill paths.
-Incoming environment placeholders such as `{PATH}` can be used in `env`.
-`skill_path` optionally selects generated skill folders, with `{name}` replaced
-by the discovered skill directory name. Generated files overlay the pinned
-original skill folder, preserving bundled references, templates, and scripts.
-Missing generated folders use the original skill folder.
+During `refresh`, the manager stages the pinned source tree under `.runtimes/<source>/` in the new generation and runs the declared commands there. `prepare` contains argument arrays, not shell strings. `{runtime}` and `{project}` expand to absolute paths; `env` can also reference incoming environment values such as `{PATH}`.
+
+`paths` identifies runtime-root prefixes to rewrite in installed Markdown. `git` supplies independent pinned Git metadata. Optional `skill_path` selects generated skill folders using `{name}`; generated files overlay the original folder, retaining its bundled resources. If a generated folder is missing, the original is used.
+
+Unchanged runtimes are reused. To rebuild them explicitly:
+
+```sh
+./skill refresh --rebuild-runtimes
+```
 
 Run a shared tool with its configured environment from your project directory:
 
 ```sh
-./skill runtime garry -- bin/gstack-skill-start --help
-./skill runtime garry -- browse/dist/browse --version
+/path/to/skills/skill --manifest /path/to/skills/skills.json runtime garry -- bin/gstack-skill-start --help
 ```
 
-The launcher preserves the caller's working directory. It requires a current
-lockfile and matching installed runtime. Installed skills include this invocation
-guidance so managed Bun and other runtime dependencies are available on every run.
+The launcher preserves your working directory and requires an installed runtime matching the current lockfile. When already in this repository, the shorter form is `./skill runtime garry -- bin/gstack-skill-start --help`.
 
-The Gstack runtime installs Bun 1.4.2 inside its own directory, uses its frozen
-dependency lockfile, builds shared tools, and renders Codex-native skill files.
-It does not run Gstack's global setup or register agent hooks. Chromium downloads
-remain lazy, and platform-specific skills still require their platform tools.
-Mutable Gstack state is kept separately in `.skill-state/runtime-data/garry`,
-so it survives runtime upgrades and removal of binary snapshots.
+The included Gstack runtime builds shared tools and renders Codex-native skill files. It keeps mutable state in `.skill-state/runtime-data/garry` across runtime upgrades. Chromium downloads are lazy; platform-specific workflows still need their platform tools. Preparation does not run Gstack's global setup or register agent hooks.
 
-Preparation is an explicit execution option, not a sandbox: commands can access
-the same machine as the manager. Declare commands that build the staged runtime
-without registering global agent plugins or starting persistent services. A build
-failure leaves the active installation unchanged; external side effects of a
-command cannot be rolled back by switching the managed symlink.
+Runtime preparation has the same machine access as the manager. A failed build leaves the active installation unchanged, but switching a symlink cannot undo external side effects from a preparation command.
 
-Removing a source or its runtime declaration removes its runtime from the next
-active generation. Previous generations remain on disk for existing readers,
-like previous skill installations. Shared runtime revisions follow `skills.lock`;
-refresh does not independently upgrade them.
+## Installation and removal
 
-Press `r` in the viewer's navigation mode to refresh the locked installation and
-reload its tree and previews. The view mode and namespace filter are preserved.
-In search mode, `r` remains ordinary text. A failed refresh keeps the previous
-installation and viewer snapshot. This action does not run `update`.
+`refresh` validates the pinned inventory, prepares a complete generation, then atomically switches the target symlink. It also repairs missing or modified installed skill files, even when `plan` reports no metadata changes. Ordinary refresh does not audit every cached runtime artifact.
 
-## Refresh and removals
+The target must be absent or already owned by this manifest. Ordinary directories and unrelated symlinks are refused, including empty directories. Use a dedicated managed target and keep other skills outside it. Operations on the same target use a file lock.
 
-Change namespace selectors or sources, then run `update`, review `plan`, and run
-`refresh`. Removing a selector removes that categorized installation; if its
-source has a fallback, the skill moves there instead. Empty `namespaces` and
-`fallbacks` install an empty set. A changed manifest requires a new lockfile.
+To remove a skill, edit its selectors, run `update`, review `plan`, then run `refresh`. A source fallback may keep it installed under another namespace. Empty `namespaces` and `fallbacks` install an empty set. Removing a runtime declaration removes that runtime from the next active generation.
 
-Refresh validates pinned source inventories, prepares a complete generation,
-and atomically replaces the target symlink. A preparation failure leaves the
-previous active generation untouched. Refresh also repairs modified or missing
-installed files, even when the metadata plan reports no changes. `plan` compares
-recorded installation metadata; it does not audit every installed file.
+Changing the target leaves the old installation in place. Remove its symlink explicitly after migrating. Previous generations remain available to existing readers; there is no automatic garbage collection. Keep `.skill-state` while a managed symlink points into it.
 
-The target must be absent or an installation owned by this manifest. Existing
-ordinary directories and unrelated symlinks are refused, including empty
-directories. Choose a dedicated managed target instead of overwriting a personal
-skills directory. Keep other skills outside that target. Changing target paths
-leaves the previous installation in place; remove that old symlink explicitly
-after migrating. Operations on the same target are serialized with a file lock.
+| Path | Contents |
+| --- | --- |
+| `skills.json` | Source repositories and selection rules; commit this |
+| `skills.lock` | Exact revisions and discovered inventory; commit this |
+| `.skill-cache/` | Cached bare repositories and shallow source snapshots; ignored |
+| `.skill-state/` | Prepared generations, runtime state, and ownership metadata; ignored |
+| `.agents/skills` | Default managed symlink; ignored |
+| `catalog.json` inside the target | Generated routing catalog |
 
-Generated files:
-
-- `skills.lock`: exact Git commits and discovered skill inventory; commit this.
-- `.skill-cache/`: cached bare Git repositories with shallow revision fetches;
-  ignored by Git. New installations fetch pinned snapshots rather than full history.
-- `.skill-state/`: prepared generations and ownership/operation metadata; ignored.
-- `.agents/skills`: default managed symlink; ignored.
-- `catalog.json` inside the active target: generated routing catalog.
-
-Old generations remain available so readers already using them are not broken.
-There is no automatic garbage collection yet. Keep `.skill-state` while its
-managed symlink is in use. Update never runs preparation commands; refresh runs
-only explicitly declared runtime preparation. Skill-folder symlinks and submodules
-are rejected. Runtime snapshots may contain safe relative symlinks within their
-source tree; escaping links and submodules are rejected.
-
-## Init skill
-
-`skills/general-init/SKILL.md` is this project's catalog router. It reads the
-active installation's generated `catalog.json` and loads only skills relevant to
-the task. It does not install skills or bypass project instructions.
-
-The included manifest selects it through `"general": ["personal/*"]`, and its
-installed name is `general-personal-general-init`. It follows the same
-desired-state rules as every other skill: remove that selector and run update
-and refresh to remove it. Add new personal skills under `skills/` and publish
-them; the next update discovers them without per-skill registry edits.
+Skill-folder symlinks and submodules are rejected. Runtime snapshots may include safe relative symlinks within their source tree; escaping links are rejected.
 
 ## Development
 
@@ -392,10 +187,6 @@ python3 -m unittest discover -s tests -v
 python3 -m compileall -q src
 ```
 
-Tests use temporary local Git repositories and isolated installation targets.
-They cover pinned refresh, upstream discovery, removal, namespace collisions,
-metadata rewriting, resources/licenses, stale locks, tampered inventories,
-repair, unmanaged targets, and failed staging.
+Tests use temporary local Git repositories and isolated targets. They cover discovery, pinned installation, removals, naming, metadata and resource handling, runtimes, and recovery from failed staging.
 
-Gas Town setup and operating instructions live in the
-[towns repository](https://github.com/akkolyth/towns/tree/main/projects/skills).
+Gas Town setup and operating instructions live in the [towns repository](https://github.com/akkolyth/towns/tree/main/projects/skills).
