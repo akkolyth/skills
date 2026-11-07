@@ -49,6 +49,7 @@ only for the relevant task; read its supporting references only as needed.
 | Writing a PR description | [PR writing](../writing-matt-pr/SKILL.md), with the PR preferences above |
 | Co-authoring a substantial document, proposal, or specification | [Doc coauthoring](../writing-anthropic-doc-coauthoring/SKILL.md) |
 | Drafting or editing substantial prose, or polishing unclear text | [Clear and concise writing](../writing-softaworks-writing-clearly-and-concisely/SKILL.md) |
+| Editing or reviewing prose for AI tells while preserving meaning and voice | [Humanizer](../writing-humanizer-humanizer/SKILL.md) |
 
 For a short reply or small prose edit, use the compact defaults directly.
 For a task outside this table, use [general init](../general-personal-general-init/SKILL.md)

@@ -130,7 +130,8 @@ stable provenance IDs, not browsing categories.
 
 Start ordinary coding and writing tasks with `general-personal-general-core`.
 Its compact defaults route to Ponytail, Google Python style, GitHub's commit
-workflow, Matt's PR writing, Anthropic doc coauthoring, and clear writing only when needed. Keep
+workflow, Matt's PR writing, Anthropic doc coauthoring, clear writing, and the
+humanizer only when needed. Keep
 `general-personal-general-init` for discovering workflows outside that set.
 This keeps the entry context small instead of loading five complete skills.
 
