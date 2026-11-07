@@ -12,7 +12,7 @@ No Python packages or upstream installer scripts are required.
 ```sh
 ./skill update                 # Resolve upstream refs and write skills.lock
 ./skill list                   # Browse selected names, identities, descriptions
-./skill list --namespace code
+./skill list --namespace writing
 ./skill plan                   # Preview additions, changes, and removals
 ./skill refresh                # Reconcile the entire selected set
 ```
@@ -36,7 +36,7 @@ Install `fzf` (for example `sudo apt install fzf` on Debian/Ubuntu), then run:
 ./skill                         # Interactive browser in a terminal
 ./skill list                    # Same browser in a terminal
 ./skill browse --query review    # Open with an initial fuzzy query
-./skill browse --namespace code
+./skill browse --namespace review
 ./skill list --plain             # Stable tab-separated output
 ./skill list | less              # Piped output stays plain
 ```
@@ -68,20 +68,46 @@ branches. Navigation restarts at the top when the tree changes.
 
 ## Desired state
 
+### Categories follow the task
+
+Namespaces describe what you want to do, independent of the skill's author.
+The tree keeps the repository below the namespace as provenance, so writing
+skills from different publishers appear together under `writing`.
+
+| Namespace | Use case |
+| --- | --- |
+| `writing` | Draft docs, articles, PR descriptions, marketing copy, and team communications; edit prose. |
+| `review` | Review code or interfaces and reflect on completed work. |
+| `design` | Design interfaces and explore visual prototypes. |
+| `architecture` | Design module boundaries, component APIs, domain models, and software systems. |
+| `debugging` | Diagnose bugs and regressions. |
+| `planning` | Clarify requirements and turn ideas into specs, decisions, and tickets. |
+| `implementation` | Implement specs and optimize application code. |
+| `testing` | Develop test-first and improve test fixtures. |
+| `setup` | Configure repositories, hooks, architecture tooling, and guided setup steps. |
+| `learning` | Learn concepts, clarify explanations, and create exercises. |
+| `research` | Investigate questions using primary sources. |
+| `coordination` | Coordinate agents, hand off work, and triage incoming issues. |
+| `business` | Validate demand and review product strategy and scope. |
+| `general` | Select a workflow or route a task; retain newly discovered skills awaiting categorization. |
+
+All 53 selected skills are assigned once. Source names such as `matt` remain
+stable provenance IDs, not browsing categories.
+
 ### Business selection
 
-The `business` namespace starts with five skills from the publishers' own
-repositories:
+The `business` namespace contains three product-strategy skills from the
+publishers' own repositories:
 
 | Publisher | Skill | Purpose |
 | --- | --- | --- |
 | Anthropic | [Product brainstorming](https://github.com/anthropics/knowledge-work-plugins/tree/main/product-management/skills/product-brainstorming) | Explore opportunities, challenge assumptions, and compare product directions. |
-| Anthropic | [Content creation](https://github.com/anthropics/knowledge-work-plugins/tree/main/marketing/skills/content-creation) | Draft marketing content for different channels. |
-| Anthropic | [Internal communications](https://github.com/anthropics/skills/tree/main/skills/internal-comms) | Write leadership updates, newsletters, FAQs, and team reports. |
 | Garry Tan | [Office Hours](https://github.com/garrytan/gstack/tree/main/openclaw/skills/gstack-openclaw-office-hours) | Diagnose customer demand, test a startup idea, and find a narrow first product. |
 | Garry Tan | [CEO Review](https://github.com/garrytan/gstack/tree/main/openclaw/skills/gstack-openclaw-ceo-review) | Challenge a plan's premises, scope, and strategic direction. |
 
-Browse them with `./skill --namespace business`. The two Garry Tan skills are
+Content creation and internal communications are in `writing`, alongside the
+other prose skills. Browse strategy skills with `./skill --namespace business`.
+The two Garry Tan skills are
 the OpenClaw variants published in his official `garrytan/gstack` repository;
 they are not represented as a separate official YC skill collection. These
 variants avoid the main gstack skills' required runtime binaries. Their upstream
@@ -95,22 +121,27 @@ skills. The initial selection deliberately excludes workflows whose
 manager currently installs each skill folder independently. Connector accounts,
 plugin commands, and MCP configuration are not installed by copying a skill.
 
-### Matt Pocock collection
+### Complete source collections
 
-The `matt` namespace selects every skill discovered under
-[`mattpocock/skills`](https://github.com/mattpocock/skills), using one
-`skills/**/SKILL.md` source glob and the selector `matt/*`. The pinned collection
-currently contains 39 skills: 20 engineering, 7 productivity, 4 miscellaneous,
-and 8 from the upstream `in-progress` directory. The experimental skills are
-included deliberately; this is the complete collection rather than a reviewed
-curation. New matching skills are discovered by the next `update`.
+All 39 skills from [`mattpocock/skills`](https://github.com/mattpocock/skills) are
+included, spread across their concrete use cases above. That includes the eight
+upstream `in-progress` skills; categorizing them does not imply that experimental
+workflows have been reviewed for every agent.
 
-Use `./skill --namespace matt` or `./skill tree --namespace matt` to browse it.
+One `skills/**/SKILL.md` source glob discovers the entire collection. Namespace
+selectors classify recognizable families, such as `matt/writing-*`, and specific
+workflows. The manifest's `"fallbacks": {"matt": "general"}` keeps any newly
+discovered Matt skill installed even if no category selector matches it yet.
+It appears under `general` until a more specific selector is added; the source
+and its description remain searchable. No new source or per-skill registry entry
+is required to discover it.
+
 Bundled resources and scripts are installed, but no setup script or skill runs
 during import. Direct sibling links in root Markdown files, such as
-`chief-of-staff`'s `../retro/SKILL.md`, are rewritten to the selected namespaced
-folders. Upstream slash-command names, plugin metadata, and external dependencies
-still follow upstream conventions; separate agent plugins are not installed.
+`chief-of-staff`'s `../retro/SKILL.md`, are rewritten to selected namespaced
+folders, including uniquely selected siblings in another category. Upstream
+slash-command names, plugin metadata, and external dependencies still follow
+upstream conventions; separate agent plugins are not installed.
 
 ### Manifest format
 
@@ -144,17 +175,22 @@ frontmatter name. Namespace selectors match these identities using shell-style
 wildcards. New matching upstream skills appear when you next run `update`.
 Explicit selectors give smaller curated sets; a typo matching nothing fails.
 Duplicate matches within a namespace are deduplicated. The same skill may be
-selected in multiple namespaces.
+selected in multiple namespaces. Optional `fallbacks` map a source ID to the
+namespace for skills from that source which match no explicit namespace selector.
+Explicit matches take precedence, so a fallback does not duplicate a categorized
+skill. Remove a source's fallback if you want only its explicitly selected skills.
 
 Installed names are `namespace-source-skill`, for example
-`code-vercel-react-best-practices`. Both the installed folder and frontmatter
+`implementation-vercel-react-best-practices`. Both the installed folder and frontmatter
 `name` use that name. Names exceeding 64 characters and ambiguous concatenations
 fail rather than silently collide. Other frontmatter, resources, and scripts are
 preserved; repository-root license/notice files accompany nested skills.
 
 Direct `../skill-name/` links in root Markdown files are rewritten for selected
-siblings from the same source and namespace. Ancestor paths and nested resource
-files remain unchanged.
+siblings from the same source. A sibling in the same namespace takes precedence;
+otherwise a uniquely selected sibling in another namespace is used. Ambiguous
+cross-namespace references need explicit adaptation. Ancestor paths and nested
+resource files remain unchanged.
 
 **Naming limitation:** slash commands, tool metadata, and other cross-skill
 references are not rewritten. Skills depending on their original invocation
@@ -164,8 +200,9 @@ it does not guarantee that every upstream workflow is compatible with your agent
 ## Refresh and removals
 
 Change namespace selectors or sources, then run `update`, review `plan`, and run
-`refresh`. Removing a selector removes its managed installation. Empty
-`namespaces` installs an empty set. A changed manifest requires a new lockfile.
+`refresh`. Removing a selector removes that categorized installation; if its
+source has a fallback, the skill moves there instead. Empty `namespaces` and
+`fallbacks` install an empty set. A changed manifest requires a new lockfile.
 
 Refresh validates pinned source inventories, prepares a complete generation,
 and atomically replaces the target symlink. A preparation failure leaves the

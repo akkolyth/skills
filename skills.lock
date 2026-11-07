@@ -1,5 +1,5 @@
 {
-  "manifest": "5c6627f5c8795ad513a229f84e7c7f71f39f4b1075e3143626a1a89516814271",
+  "manifest": "8840949eabe369a10a83b6920405cbfff3a948af672c0c82fc598b6319ded824",
   "sources": {
     "anthropic": {
       "commit": "2c5958ecac7cee2b583967a2c4981d0f4a75c579",
@@ -518,7 +518,7 @@
       ]
     },
     "personal": {
-      "commit": "f4fa46b79b722d5df345ce063baf7fa4041eda61",
+      "commit": "b23e2e5c6a4a60959cec42e9c56c7764da3af0e5",
       "repo": "https://github.com/akkolyth/skills.git",
       "skills": [
         {

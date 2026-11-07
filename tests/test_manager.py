@@ -103,6 +103,36 @@ class ReconciliationTests(unittest.TestCase):
         self.assertTrue((folder / '../code-test-beta/SKILL.md').is_file())
         self.assertIn('../../beta/file.md', text)
 
+    def test_new_unclassified_skills_use_fallback_without_duplicating_explicit_matches(self):
+        self.config['namespaces'] = {'code': ['test/alpha']}
+        self.config['fallbacks'] = {'test': 'general'}
+        self.save()
+        self.activate()
+        self.skill('beta')
+        self.commit()
+        lock = self.manager.update()
+        selected = {s['id']: s['namespace'] for s in self.manager.selected(lock)}
+        self.assertEqual(selected, {'test/alpha': 'code', 'test/beta': 'general'})
+        self.assertEqual(len(self.manager.selected(lock)), 2)
+        self.manager.refresh(lock)
+        self.assertTrue((self.manager.target / 'general-test-beta/SKILL.md').exists())
+
+    def test_reclassification_removes_old_names_and_preserves_cross_namespace_links(self):
+        self.skill('beta')
+        path = self.upstream / 'skills/alpha/SKILL.md'
+        path.write_text(path.read_text() + '\nRead ../beta/SKILL.md.\n')
+        self.commit()
+        self.activate()
+        self.config['namespaces'] = {'code': ['test/alpha'], 'review': ['test/beta']}
+        self.save()
+        lock = self.manager.update()
+        self.assertIn('code-test-beta', self.manager.plan(lock)['remove'])
+        self.manager.refresh(lock)
+        self.assertFalse((self.manager.target / 'code-test-beta').exists())
+        self.assertIn('../review-test-beta/SKILL.md',
+                      (self.manager.target / 'code-test-alpha/SKILL.md').read_text())
+        self.assertTrue((self.manager.target / 'review-test-beta/SKILL.md').is_file())
+
     def test_empty_desired_state_removes_all(self):
         self.activate()
         self.config['namespaces'] = {}

@@ -135,7 +135,7 @@ class Manager:
         c = self.config
         if not isinstance(c, dict) or c.get('version') != 1:
             raise Error('Manifest version must be 1')
-        if set(c) - {'version', 'sources', 'namespaces', 'target'}:
+        if set(c) - {'version', 'sources', 'namespaces', 'target', 'fallbacks'}:
             raise Error('Unknown manifest field')
         if not isinstance(c.get('sources'), dict) or not isinstance(c.get('namespaces'), dict):
             raise Error('sources and namespaces must be objects')
@@ -163,6 +163,12 @@ class Manager:
             slug(name)
             if not isinstance(selectors, list) or not all(isinstance(s, str) and '/' in s for s in selectors):
                 raise Error('namespace selectors must be source/skill patterns')
+        if not isinstance(c.get('fallbacks', {}), dict):
+            raise Error('fallbacks must map source identifiers to namespaces')
+        for source, namespace in c.get('fallbacks', {}).items():
+            if source not in c['sources']:
+                raise Error('Unknown fallback source: ' + source)
+            slug(namespace)
 
     @contextlib.contextmanager
     def exclusive(self):
@@ -237,6 +243,8 @@ class Manager:
         names = set()
         ids = {source + '/' + skill['name']: (source, skill)
                for source, info in lock['sources'].items() for skill in info['skills']}
+        assignments = []
+        claimed = set()
         for namespace, selectors in sorted(self.config['namespaces'].items()):
             matched = set()
             for selector in selectors:
@@ -244,15 +252,21 @@ class Manager:
                 if not matches:
                     raise Error('Selector matches no skills: ' + selector)
                 matched.update(matches)
-            for identity in sorted(matched):
-                source, skill = ids[identity]
-                name = namespace + '-' + source + '-' + skill['name']
-                if len(name) > 64:
-                    raise Error('Installed name exceeds 64 characters: ' + name)
-                if name in names:
-                    raise Error('Installed name collision: ' + name)
-                names.add(name)
-                result.append(dict(skill, id=identity, namespace=namespace, installed_name=name, source=source))
+            assignments.extend((namespace, identity) for identity in matched)
+            claimed.update(matched)
+        for identity, (source, _) in ids.items():
+            namespace = self.config.get('fallbacks', {}).get(source)
+            if namespace is not None and identity not in claimed:
+                assignments.append((namespace, identity))
+        for namespace, identity in sorted(assignments):
+            source, skill = ids[identity]
+            name = namespace + '-' + source + '-' + skill['name']
+            if len(name) > 64:
+                raise Error('Installed name exceeds 64 characters: ' + name)
+            if name in names:
+                raise Error('Installed name collision: ' + name)
+            names.add(name)
+            result.append(dict(skill, id=identity, namespace=namespace, installed_name=name, source=source))
         return result
 
     def update(self):
@@ -321,8 +335,16 @@ class Manager:
         try:
             installed = []
             for skill in skills:
-                siblings = {s['upstream_name']: s['installed_name'] for s in skills
-                            if s['source'] == skill['source'] and s['namespace'] == skill['namespace']}
+                peers = {}
+                for sibling in skills:
+                    if sibling['source'] == skill['source']:
+                        peers.setdefault(sibling['upstream_name'], []).append(sibling)
+                siblings = {}
+                for name, options in peers.items():
+                    local = [s for s in options if s['namespace'] == skill['namespace']]
+                    candidates = local or options
+                    if len(candidates) == 1:
+                        siblings[name] = candidates[0]['installed_name']
                 repo, tree = snapshots[skill['source']]
                 prefix = str(PurePosixPath(skill['path']).parent)
                 prefix = '' if prefix == '.' else prefix + '/'

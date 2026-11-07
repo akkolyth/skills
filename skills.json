@@ -56,30 +56,78 @@
   "namespaces": {
     "writing": [
       "anthropic/doc-coauthoring",
+      "anthropic/internal-comms",
+      "anthropic-marketing/content-creation",
       "humanizer/*",
-      "softaworks/*"
+      "softaworks/*",
+      "matt/writing-*",
+      "matt/pr"
+    ],
+    "review": [
+      "obra/*",
+      "vercel/web-design-guidelines",
+      "matt/code-review",
+      "matt/retro"
     ],
     "design": [
       "anthropic/frontend-design",
-      "vercel/web-design-guidelines"
+      "matt/prototype"
     ],
-    "code": [
-      "vercel/react-best-practices",
+    "architecture": [
       "vercel/composition-patterns",
-      "obra/*"
+      "matt/codebase-design",
+      "matt/domain-modeling",
+      "matt/improve-codebase-architecture",
+      "matt/software-factory"
     ],
-    "general": [
-      "personal/*"
+    "debugging": [
+      "matt/diagnosing-bugs"
+    ],
+    "planning": [
+      "matt/grill*",
+      "matt/loop-me",
+      "matt/to-spec",
+      "matt/to-tickets",
+      "matt/wayfinder",
+      "matt/to-questionnaire"
+    ],
+    "implementation": [
+      "vercel/react-best-practices",
+      "matt/implement*"
+    ],
+    "testing": [
+      "matt/tdd",
+      "matt/migrate-to-shoehorn"
+    ],
+    "setup": [
+      "matt/setup-*",
+      "matt/git-guardrails-claude-code",
+      "matt/wizard"
+    ],
+    "learning": [
+      "matt/teach",
+      "matt/wait-what",
+      "matt/scaffold-exercises"
+    ],
+    "research": [
+      "matt/research"
+    ],
+    "coordination": [
+      "matt/chief-of-staff",
+      "matt/*handoff",
+      "matt/triage"
     ],
     "business": [
-      "anthropic/internal-comms",
       "anthropic-product/product-brainstorming",
-      "anthropic-marketing/content-creation",
       "garry/gstack-openclaw-office-hours",
       "garry/gstack-openclaw-ceo-review"
     ],
-    "matt": [
-      "matt/*"
+    "general": [
+      "personal/*",
+      "matt/ask-matt"
     ]
+  },
+  "fallbacks": {
+    "matt": "general"
   }
 }
