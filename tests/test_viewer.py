@@ -11,7 +11,7 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from skill_manager.viewer import browse, clean, detail, render_tree, tree_nodes, visible_tree
-from skill_manager.interactive import BrowserState, collapsed_leaves, draw, fuzzy_score, init_theme, open_editor, run, session
+from skill_manager.interactive import BrowserState, collapsed_groups, draw, fuzzy_score, init_theme, open_editor, run, session
 from skill_manager.cli import Error
 
 
@@ -49,10 +49,10 @@ class ViewerTests(unittest.TestCase):
         (folder / 'SKILL.md').write_text('Body\x1b[31m\n' + 'x' * 70000)
         active = {'skills': [dict(self.skills[0], commit='b' * 40)]}
         text = detail(self.skills[0], self.source, active, self.target)
-        self.assertIn('Update pending', text)
-        self.assertLess(text.index('Description'), text.index('Repository:'))
+        self.assertIn('update pending', text)
+        self.assertLess(text.index('description'), text.index('repository:'))
         self.assertIn('Review code carefully.', text)
-        self.assertIn('Preview truncated at 64 KiB', text)
+        self.assertIn('preview truncated at 64 kib', text)
         self.assertNotIn('\x1b', text)
         self.assertLess(len(text), 67000)
 
@@ -80,19 +80,52 @@ class ViewerTests(unittest.TestCase):
         self.assertIn('beta [other]', output)
         self.assertNotIn('alpha [test]', output)
 
-    def test_initial_tree_hides_skills_in_both_modes_until_expanded(self):
+    def test_initial_tree_shows_only_roots_and_expands_one_level_at_a_time(self):
         for mode in ('use-case', 'provider'):
             with self.subTest(mode=mode):
                 state = self.state(group_by=mode)
                 nodes, roots = state.trees[mode]
-                self.assertTrue(collapsed_leaves(nodes))
-                self.assertTrue(all(nodes[key]['kind'] != 'skill' for key, _ in state.rows()))
-                state.position = len(state.rows()) - 1
-                selected = state.selected()
-                state.activate()
-                self.assertEqual(state.selected(), selected)
-                self.assertTrue(any(nodes[key]['kind'] == 'skill' for key, _ in state.rows()))
+                self.assertEqual([key for key, _ in state.rows()], roots)
+                self.assertEqual(state.collapsed[mode], collapsed_groups(nodes))
+                while nodes[state.selected()]['kind'] != 'skill':
+                    selected = state.selected()
+                    state.activate(expand_only=True)
+                    self.assertEqual(state.selected(), selected)
+                    state.move(1)
+                self.assertEqual(state.selected(), 0)
                 self.assertEqual(len(visible_tree(nodes, roots, {roots[0]})), 1)
+
+    def test_toggle_all_expands_and_collapses_preserving_visible_selection_or_ancestor(self):
+        self.skills.append(dict(self.skills[0], name='beta', namespace='writing', id='test/beta'))
+        for mode in ('use-case', 'provider'):
+            with self.subTest(mode=mode):
+                state = self.state(group_by=mode)
+                nodes, roots = state.trees[mode]
+                root = state.selected()
+                state.toggle_all()
+                self.assertEqual(state.selected(), root)
+                self.assertEqual(len(state.rows()), len(nodes))
+                state.position = next(index for index, row in enumerate(state.rows()) if row[0] == 0)
+                parents = {child: key for key, node in nodes.items() for child in node['children']}
+                ancestor = 0
+                while ancestor in parents:
+                    ancestor = parents[ancestor]
+                state.toggle_all()
+                self.assertEqual([key for key, _ in state.rows()], roots)
+                self.assertEqual(state.selected(), ancestor)
+
+    def test_toggle_all_collapses_partially_expanded_tree_and_search_a_is_literal(self):
+        state = self.state()
+        state.activate()
+        self.assertGreater(len(state.rows()), 1)
+        state.toggle_all()
+        self.assertEqual(len(state.rows()), 1)
+        state.search()
+        state.edit_query('a')
+        before = {key: set(value) for key, value in state.collapsed.items()}
+        state.toggle_all()
+        self.assertEqual(state.query, 'a')
+        self.assertEqual(state.collapsed, before)
 
     def test_modes_keep_independent_collapse_and_cursor_states(self):
         state = self.state()
@@ -140,14 +173,14 @@ class ViewerTests(unittest.TestCase):
                 patch('skill_manager.interactive.curses.endwin') as end, \
                 patch('skill_manager.interactive.curses.reset_prog_mode') as restore, \
                 patch('skill_manager.interactive.curses.curs_set'):
-            self.assertEqual(open_editor(screen, path), 'Returned from nvim.')
+            self.assertEqual(open_editor(screen, path), 'returned from nvim.')
             run.assert_called_once_with(['/usr/bin/nvim', '-R', '--', str(path)])
             save.assert_called_once()
             end.assert_called_once()
             restore.assert_called_once()
             screen.touchwin.assert_called_once()
             run.side_effect = OSError('failure')
-            self.assertIn('Could not open', open_editor(screen, path))
+            self.assertIn('could not open', open_editor(screen, path))
             self.assertEqual(restore.call_count, 2)
 
     def test_missing_editor_leaves_ui_active(self):
@@ -167,7 +200,7 @@ class ViewerTests(unittest.TestCase):
         self.assertEqual(state.group_by, 'provider')
         self.assertEqual(len(state.skills), 2)
         self.assertNotIn('gamma', ' '.join(label for _, label in state.rows()))
-        self.assertTrue(all(state.trees['provider'][0][key]['kind'] != 'skill' for key, _ in state.rows()))
+        self.assertEqual([key for key, _ in state.rows()], state.trees['provider'][1])
         self.manager.refresh.assert_called_once_with(self.lock)
 
     def test_failed_refresh_retains_previous_snapshot(self):
@@ -183,7 +216,7 @@ class ViewerTests(unittest.TestCase):
     def test_navigation_and_search_use_one_session_without_subprocesses(self):
         state = self.state()
         screen = Mock()
-        screen.get_wch.side_effect = ['\t', '\r', '/', 'r', '\x1b', 'q']
+        screen.get_wch.side_effect = ['a', '\t', '\r', '/', 'a', '\x1b', 'q']
         with patch('skill_manager.interactive.draw'), \
                 patch('skill_manager.interactive.curses.nonl'), \
                 patch('skill_manager.interactive.curses.set_escdelay'), \
@@ -221,6 +254,7 @@ class ViewerTests(unittest.TestCase):
         screen = Mock()
         screen.getmaxyx.return_value = (30, 110)
         state = self.state()
+        state.activate()
         state.theme = {'text': 256, 'prompt': 512, 'selected': 768,
                        'border': 1024, 'muted': curses.A_DIM}
         with patch('skill_manager.interactive.put') as write, \
@@ -229,9 +263,9 @@ class ViewerTests(unittest.TestCase):
             draw(screen, state)
         group = next(call for call in write.call_args_list if 'example/repo' in call.args[3])
         self.assertEqual(group.args[5], state.theme['text'])
-        header = next(call for call in write.call_args_list if 'Tab view' in call.args[3])
+        header = next(call for call in write.call_args_list if 'tab view' in call.args[3])
         self.assertEqual(header.args[5], state.theme['text'])
-        footer = next(call for call in write.call_args_list if 'Arrows/j/k' in call.args[3])
+        footer = next(call for call in write.call_args_list if 'arrows/j/k' in call.args[3])
         self.assertEqual(footer.args[5], state.theme['text'])
 
     def test_theme_falls_back_without_color_support(self):

@@ -21,29 +21,29 @@ def detail(skill, source, active, target):
                      if s['installed_name'] == name), None)
     path = target / name / 'SKILL.md'
     if previous is None:
-        status = 'Not installed — run skill refresh'
+        status = 'not installed — run skill refresh'
     elif not path.is_file():
-        status = 'Installed file missing — run skill refresh'
+        status = 'installed file missing — run skill refresh'
     elif previous.get('commit') != source['commit']:
-        status = 'Update pending — run skill refresh'
+        status = 'update pending — run skill refresh'
     else:
-        status = 'Installed (recorded revision matches lock)'
-    lines = [name, 'Namespace: ' + skill['namespace'], 'Identity:  ' + skill['id'],
-             'Status:    ' + status, '', 'Description',
+        status = 'installed (recorded revision matches lock)'
+    lines = [name, 'namespace: ' + skill['namespace'], 'identity:  ' + skill['id'],
+             'status:    ' + status, '', 'description',
              textwrap.fill(clean(skill['description']), width=78), '',
-             'Provenance', '----------', 'Repository: ' + source['repo'],
-             'Revision:   ' + source['commit'], 'Source:     ' + skill['path'],
-             'Installed:  ' + str(path)]
+             'provenance', '----------', 'repository: ' + source['repo'],
+             'revision:   ' + source['commit'], 'source:     ' + skill['path'],
+             'installed:  ' + str(path)]
     if previous is not None and path.is_file():
         try:
             with path.open('rb') as stream:
                 data = stream.read(65537)
             body = data[:65536].decode('utf-8', errors='replace')
-            lines.extend(['', 'Installed SKILL.md', '------------------', clean(body, multiline=True)])
+            lines.extend(['', 'installed skill file', '------------------', clean(body, multiline=True)])
             if len(data) > 65536:
-                lines.append('\n[Preview truncated at 64 KiB]')
+                lines.append('\n[preview truncated at 64 kib]')
         except OSError as exc:
-            lines.extend(['', 'Could not read installed skill: ' + str(exc)])
+            lines.extend(['', 'could not read installed skill: ' + str(exc)])
     return clean('\n'.join(lines), multiline=True) + '\n'
 
 

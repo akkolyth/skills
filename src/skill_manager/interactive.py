@@ -22,9 +22,8 @@ def fuzzy_score(query, text):
     return score
 
 
-def collapsed_leaves(nodes):
-    return {identity for identity, node in nodes.items()
-            if node['children'] and all(nodes[child]['kind'] == 'skill' for child in node['children'])}
+def collapsed_groups(nodes):
+    return {identity for identity, node in nodes.items() if node['children']}
 
 
 class BrowserState:
@@ -41,7 +40,7 @@ class BrowserState:
         if self.group_by not in trees:
             raise ValueError('Unknown tree grouping: ' + self.group_by)
         self.skills, self.search_rows, self.previews, self.trees = skills, rows, previews, trees
-        self.collapsed = {mode: collapsed_leaves(nodes) for mode, (nodes, _) in trees.items()}
+        self.collapsed = {mode: collapsed_groups(nodes) for mode, (nodes, _) in trees.items()}
         self.positions = {mode: 0 for mode in trees}
         self.search_position = 0
         self.target = self.manager.target.resolve()
@@ -116,7 +115,7 @@ class BrowserState:
         skill = self.skills[identity]
         path = self.target / skill['installed_name'] / 'SKILL.md'
         if not path.is_file():
-            self.notice = 'Skill is not installed. Press r to refresh before opening it.'
+            self.notice = 'skill is not installed. press r to refresh before opening it.'
             return None
         return path
 
@@ -137,15 +136,29 @@ class BrowserState:
             self.position = next(i for i, row in enumerate(self.rows()) if row[0] == parent)
         self.preview_offset = 0
 
+    def toggle_all(self):
+        if self.searching:
+            return
+        identity = self.selected()
+        nodes, _ = self.trees[self.group_by]
+        groups = collapsed_groups(nodes)
+        self.collapsed[self.group_by] = groups if groups - self.collapsed[self.group_by] else set()
+        visible = {key: index for index, (key, _) in enumerate(self.rows())}
+        parents = {child: key for key, node in nodes.items() for child in node['children']}
+        while identity is not None and identity not in visible:
+            identity = parents.get(identity)
+        self.position = visible.get(identity, 0)
+        self.preview_offset = 0
+
     def preview(self):
         identity = self.selected()
         if identity is None:
-            return 'No matching skills. Esc returns to the tree.'
+            return 'no matching skills. esc returns to the tree.'
         nodes, _ = self.trees[self.group_by]
         if self.searching or nodes[identity]['kind'] == 'skill':
             return self.previews[identity]
         node = nodes[identity]
-        return '{}\n{} skills\n\nEnter or Right: expand/collapse\n/: search all skills\nTab: switch tree view'.format(
+        return '{}\n{} skills\n\nenter or right: expand/collapse\na: expand/collapse all\n/: search all skills\ntab: switch tree view'.format(
             node['label'], node['count'])
 
     def refresh(self):
@@ -156,10 +169,10 @@ class BrowserState:
                 data = snapshot(self.manager, lock, self.namespace)
             self._install(data)
             self.lock = lock
-            self.notice = 'Refreshed {} skills.'.format(len(self.skills))
+            self.notice = 'refreshed {} skills.'.format(len(self.skills))
             return True
         except (Error, OSError, ValueError, TypeError, KeyError, UnicodeError) as exc:
-            self.notice = 'Refresh failed: ' + clean(str(exc))
+            self.notice = 'refresh failed: ' + clean(str(exc))
             return False
 
 
@@ -171,9 +184,9 @@ def open_editor(screen, path):
     curses.endwin()
     try:
         result = subprocess.run([editor, '-R', '--', str(path)])
-        return 'Returned from nvim.' if result.returncode == 0 else 'nvim exited with status {}.'.format(result.returncode)
+        return 'returned from nvim.' if result.returncode == 0 else 'nvim exited with status {}.'.format(result.returncode)
     except OSError as exc:
-        return 'Could not open nvim: ' + clean(str(exc))
+        return 'could not open nvim: ' + clean(str(exc))
     finally:
         curses.reset_prog_mode()
         screen.keypad(True)
@@ -224,7 +237,7 @@ def draw(screen, state):
                                    'muted': 0})
     if height < 10 or width < 32:
         put(screen, 0, 0, 'skills >', width, theme['prompt'])
-        put(screen, 2, 0, 'Enlarge terminal to browse.', width, theme['text'])
+        put(screen, 2, 0, 'enlarge terminal to browse.', width, theme['text'])
         screen.noutrefresh()
         curses.doupdate()
         return
@@ -235,8 +248,8 @@ def draw(screen, state):
     for y in range(1, height - 1):
         put(screen, y, 0, '│', 1, theme['border'])
         put(screen, y, right, '│', 1, theme['border'])
-    mode = 'Use case' if state.group_by == 'use-case' else 'Provider'
-    put(screen, 1, content_x, '{} | Tab view | / search | r refresh | Enter open/expand | q quit'.format(mode),
+    mode = 'use case' if state.group_by == 'use-case' else 'provider'
+    put(screen, 1, content_x, '{} | tab view | a toggle all | / search | r refresh | q quit'.format(mode),
         content_width, theme['text'])
     prompt = '/ ' + state.query if state.searching else 'skills >'
     put(screen, 2, content_x, prompt, content_width, theme['prompt'])
@@ -266,7 +279,7 @@ def draw(screen, state):
         put(screen, body_top + offset, content_x,
             ('› ' if identity == selected else '  ') + label, list_width, attribute)
     if not rows:
-        put(screen, body_top, content_x, 'No matching skills.', list_width, theme['text'])
+        put(screen, body_top, content_x, 'no matching skills.', list_width, theme['text'])
     if preview_box:
         y, x, count, columns = preview_box
         lines = []
@@ -279,7 +292,7 @@ def draw(screen, state):
     put(screen, height - 4, 1, '─' * (right - 1), right - 1, theme['border'])
     put(screen, height - 3, content_x, state.notice, content_width, theme['text'])
     put(screen, height - 2, content_x,
-        '{} rows | Arrows/j/k move | Left/Right fold | Ctrl-D/U preview | F2 preview'.format(len(rows)),
+        '{} rows | enter open/fold | arrows/j/k move | ctrl-d/u scroll | f2 preview'.format(len(rows)),
         content_width, theme['text'])
     if state.searching:
         try:
@@ -353,22 +366,24 @@ def session(screen, state):
             state.search()
         elif key == '\t':
             state.switch()
+        elif key == 'a':
+            state.toggle_all()
         elif key == 'r':
-            state.notice = 'Refreshing locked skills...'
+            state.notice = 'refreshing locked skills...'
             draw(screen, state)
             state.refresh()
 
 
 def run(manager, lock, namespace=None, query='', group_by='use-case'):
     if os.environ.get('TERM', '') in ('', 'dumb', 'unknown'):
-        raise ValueError('Terminal viewer requires a cursor-capable TERM; use skill list --plain')
+        raise ValueError('terminal viewer requires a cursor-capable TERM; use skill list --plain')
     state = BrowserState(manager, lock, namespace, query, group_by)
     if not state.skills:
-        print('No skills match this namespace.')
+        print('no skills match this namespace.')
         return
     try:
         curses.wrapper(session, state)
     except KeyboardInterrupt:
         return
     except curses.error as exc:
-        raise ValueError('Cannot initialize terminal viewer; check TERM or use skill list --plain') from exc
+        raise ValueError('cannot initialize terminal viewer; check TERM or use skill list --plain') from exc

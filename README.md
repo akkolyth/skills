@@ -81,8 +81,9 @@ Namespace filtering works in both modes. Multiple source aliases from the same
 repository share one repository branch; leaf labels retain their source aliases
 so similarly named skills stay distinguishable.
 
-The interactive browser initially shows groups with skill leaves collapsed:
-use case → repository, or provider → repository → use case. Press **Tab** while navigating
+The interactive browser initially shows only top-level use cases or providers;
+all branches start collapsed. Press **a** to expand or collapse the whole current
+tree. Press **Tab** while navigating
 to switch between use case and provider modes. Each mode retains its own collapsed
 branches. Enter on a group collapses or expands it; Right expands, and Left
 collapses or moves to the parent. Enter on a skill opens it in `nvim`.
