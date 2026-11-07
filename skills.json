@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "target": ".agents/skills",
+  "sources": {
+    "anthropic": {
+      "repo": "anthropics/skills",
+      "ref": "main",
+      "discover": "skills/*/SKILL.md"
+    },
+    "vercel": {
+      "repo": "vercel-labs/agent-skills",
+      "ref": "main",
+      "discover": "skills/*/SKILL.md"
+    },
+    "humanizer": {
+      "repo": "blader/humanizer",
+      "ref": "main",
+      "discover": "SKILL.md"
+    },
+    "softaworks": {
+      "repo": "softaworks/agent-toolkit",
+      "ref": "main",
+      "discover": "skills/writing-clearly-and-concisely/SKILL.md"
+    },
+    "obra": {
+      "repo": "obra/superpowers",
+      "ref": "main",
+      "discover": "skills/requesting-code-review/SKILL.md"
+    }
+  },
+  "namespaces": {
+    "writing": [
+      "anthropic/doc-coauthoring",
+      "humanizer/*",
+      "softaworks/*"
+    ],
+    "design": [
+      "anthropic/frontend-design",
+      "vercel/web-design-guidelines"
+    ],
+    "code": [
+      "vercel/react-best-practices",
+      "vercel/composition-patterns",
+      "obra/*"
+    ]
+  }
+}

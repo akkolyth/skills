@@ -1,9 +1,128 @@
 # Skills
 
-Personal reusable agent skills.
+A declarative skill manager. Keep sources and namespace selectors in Git; discover
+upstream skills automatically and install exactly the locked selection. No copied
+upstream skill contents belong in this repository.
 
-Keep each skill in its own directory with a `SKILL.md` describing when and how
-to use it, plus any supporting scripts or resources.
+Requires Python 3.10+, Git, and a POSIX filesystem supporting symlinks and `flock`.
+No Python packages or upstream installer scripts are required.
+
+## Quick start
+
+```sh
+./skill update                 # Resolve upstream refs and write skills.lock
+./skill list                   # Browse selected names, identities, descriptions
+./skill list --namespace code
+./skill plan                   # Preview additions, changes, and removals
+./skill refresh                # Reconcile the entire selected set
+```
+
+Commit `skills.json` and `skills.lock` together. `refresh` uses locked commits;
+only `update` accepts upstream changes. Review the lockfile diff before refreshing.
+The included manifest installs into this checkout's `.agents/skills`, never your
+global agent configuration. Run commands from the repository root, or pass
+`--manifest /absolute/path/skills.json` before the command.
+
+## Desired state
+
+```json
+{
+  "version": 1,
+  "target": ".agents/skills",
+  "sources": {
+    "vercel": {
+      "repo": "vercel-labs/agent-skills",
+      "ref": "main",
+      "discover": "skills/*/SKILL.md"
+    }
+  },
+  "namespaces": {
+    "code": ["vercel/*"]
+  }
+}
+```
+
+Sources accept GitHub `owner/repo`, HTTPS/SSH Git URLs, `file://` URLs, and local
+Git repository paths (relative to the manifest). `ref` defaults to `HEAD`.
+Discovery globs are rooted at the repository: `*` matches one path component,
+`**` matches zero or more. Set `discover` to `SKILL.md` for a root-level skill.
+The manager discovers names, descriptions, paths, and commits; there is no
+handwritten per-skill registry.
+
+A discovered skill has a stable source identity such as
+`vercel/react-best-practices`, using its directory name. Root skills use their
+frontmatter name. Namespace selectors match these identities using shell-style
+wildcards. New matching upstream skills appear when you next run `update`.
+Explicit selectors give smaller curated sets; a typo matching nothing fails.
+Duplicate matches within a namespace are deduplicated. The same skill may be
+selected in multiple namespaces.
+
+Installed names are `namespace-source-skill`, for example
+`code-vercel-react-best-practices`. Both the installed folder and frontmatter
+`name` use that name. Names exceeding 64 characters and ambiguous concatenations
+fail rather than silently collide. Other frontmatter, resources, and scripts are
+preserved; repository-root license/notice files accompany nested skills.
+
+**Naming limitation:** prose, tool metadata, and cross-skill references inside
+upstream skills are not rewritten. Skills depending on their original invocation
+name or unselected sibling skills may need adaptation. The manager installs data;
+it does not guarantee that every upstream workflow is compatible with your agent.
+
+## Refresh and removals
+
+Change namespace selectors or sources, then run `update`, review `plan`, and run
+`refresh`. Removing a selector removes its managed installation. Empty
+`namespaces` installs an empty set. A changed manifest requires a new lockfile.
+
+Refresh validates pinned source inventories, prepares a complete generation,
+and atomically replaces the target symlink. A preparation failure leaves the
+previous active generation untouched. Refresh also repairs modified or missing
+installed files, even when the metadata plan reports no changes. `plan` compares
+recorded installation metadata; it does not audit every installed file.
+
+The target must be absent or an installation owned by this manifest. Existing
+ordinary directories and unrelated symlinks are refused, including empty
+directories. Choose a dedicated managed target instead of overwriting a personal
+skills directory. Keep other skills outside that target. Changing target paths
+leaves the previous installation in place; remove that old symlink explicitly
+after migrating. Operations on the same target are serialized with a file lock.
+
+Generated files:
+
+- `skills.lock`: exact Git commits and discovered skill inventory; commit this.
+- `.skill-cache/`: cached Git mirrors; ignored by Git.
+- `.skill-state/`: prepared generations and ownership/operation metadata; ignored.
+- `.agents/skills`: default managed symlink; ignored.
+- `catalog.json` inside the active target: generated routing catalog.
+
+Old generations remain available so readers already using them are not broken.
+There is no automatic garbage collection yet. Keep `.skill-state` while its
+managed symlink is in use. Neither update nor refresh executes upstream scripts;
+selected symlinks and submodules are rejected rather than followed.
+
+## Optional init skill
+
+`skills/general-init/SKILL.md` is this project's catalog router. It reads the
+active installation's generated `catalog.json` and loads only skills relevant to
+the task. It does not install skills or bypass project instructions.
+
+After the repository revision containing it is published, add a source such as
+`"self": {"repo": "akkolyth/skills", "discover": "skills/*/SKILL.md"}` and a
+namespace selector such as `"general": ["self/*"]`, then update and refresh.
+It follows the same desired-state rules as every other skill. The initial
+manifest deliberately does not select a revision that has not been published.
+
+## Development
+
+```sh
+python3 -m unittest discover -s tests -v
+python3 -m compileall -q src
+```
+
+Tests use temporary local Git repositories and isolated installation targets.
+They cover pinned refresh, upstream discovery, removal, namespace collisions,
+metadata rewriting, resources/licenses, stale locks, tampered inventories,
+repair, unmanaged targets, and failed staging.
 
 Gas Town setup and operating instructions live in the
 [towns repository](https://github.com/akkolyth/towns/tree/main/projects/skills).

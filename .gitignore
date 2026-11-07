@@ -1,0 +1,5 @@
+.skill-cache/
+.skill-state/
+.agents/
+__pycache__/
+*.pyc
