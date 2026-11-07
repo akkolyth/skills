@@ -271,11 +271,14 @@ def draw(screen, state):
             put(screen, body_top + list_height, 1, '─' * (right - 1), right - 1, theme['border'])
     rows = state.rows()
     selected = state.selected()
+    roots = set(state.trees[state.group_by][1]) if not state.searching else set()
     start = max(0, min(state.position - list_height // 2, len(rows) - list_height))
     for offset, (identity, label) in enumerate(rows[start:start + list_height]):
         attribute = theme['text']
         if identity == selected:
             attribute = theme['selected']
+        if identity in roots:
+            attribute |= curses.A_BOLD
         put(screen, body_top + offset, content_x,
             ('› ' if identity == selected else '  ') + label, list_width, attribute)
     if not rows:
