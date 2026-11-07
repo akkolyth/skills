@@ -214,6 +214,25 @@ class ViewerTests(unittest.TestCase):
         self.assertTrue(all(call.args[2] == curses.COLOR_BLACK for call in initialize.call_args_list))
         screen.bkgd.assert_called_once_with(' ', theme['text'])
         self.assertFalse(theme['selected'] & curses.A_REVERSE)
+        self.assertFalse(theme['text'] & curses.A_DIM)
+        self.assertEqual(theme['muted'], theme['text'])
+
+    def test_unselected_groups_and_help_use_normal_visible_text(self):
+        screen = Mock()
+        screen.getmaxyx.return_value = (30, 110)
+        state = self.state()
+        state.theme = {'text': 256, 'prompt': 512, 'selected': 768,
+                       'border': 1024, 'muted': curses.A_DIM}
+        with patch('skill_manager.interactive.put') as write, \
+                patch('skill_manager.interactive.curses.curs_set'), \
+                patch('skill_manager.interactive.curses.doupdate'):
+            draw(screen, state)
+        group = next(call for call in write.call_args_list if 'example/repo' in call.args[3])
+        self.assertEqual(group.args[5], state.theme['text'])
+        header = next(call for call in write.call_args_list if 'Tab view' in call.args[3])
+        self.assertEqual(header.args[5], state.theme['text'])
+        footer = next(call for call in write.call_args_list if 'Arrows/j/k' in call.args[3])
+        self.assertEqual(footer.args[5], state.theme['text'])
 
     def test_theme_falls_back_without_color_support(self):
         screen = Mock()

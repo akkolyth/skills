@@ -197,7 +197,7 @@ def put(screen, y, x, text, width, attribute=0):
 def init_theme(screen):
     """Use an explicit black canvas, with a monochrome fallback."""
     theme = {'text': 0, 'prompt': curses.A_BOLD, 'selected': curses.A_BOLD,
-             'border': curses.A_DIM, 'muted': curses.A_DIM}
+             'border': curses.A_DIM, 'muted': 0}
     try:
         if curses.has_colors():
             curses.start_color()
@@ -208,8 +208,8 @@ def init_theme(screen):
             theme = {'text': curses.color_pair(1),
                      'prompt': curses.color_pair(2) | curses.A_BOLD,
                      'selected': curses.color_pair(3) | curses.A_BOLD,
-                     'border': curses.color_pair(4) | curses.A_DIM,
-                     'muted': curses.color_pair(4) | curses.A_DIM}
+                     'border': curses.color_pair(4),
+                     'muted': curses.color_pair(1)}
     except curses.error:
         pass
     screen.bkgd(' ', theme['text'])
@@ -221,10 +221,10 @@ def draw(screen, state):
     screen.erase()
     theme = getattr(state, 'theme', {'text': 0, 'prompt': curses.A_BOLD,
                                    'selected': curses.A_BOLD, 'border': curses.A_DIM,
-                                   'muted': curses.A_DIM})
+                                   'muted': 0})
     if height < 10 or width < 32:
         put(screen, 0, 0, 'skills >', width, theme['prompt'])
-        put(screen, 2, 0, 'Enlarge terminal to browse.', width, theme['muted'])
+        put(screen, 2, 0, 'Enlarge terminal to browse.', width, theme['text'])
         screen.noutrefresh()
         curses.doupdate()
         return
@@ -237,7 +237,7 @@ def draw(screen, state):
         put(screen, y, right, '│', 1, theme['border'])
     mode = 'Use case' if state.group_by == 'use-case' else 'Provider'
     put(screen, 1, content_x, '{} | Tab view | / search | r refresh | Enter open/expand | q quit'.format(mode),
-        content_width, theme['muted'])
+        content_width, theme['text'])
     prompt = '/ ' + state.query if state.searching else 'skills >'
     put(screen, 2, content_x, prompt, content_width, theme['prompt'])
     put(screen, 3, 1, '─' * (right - 1), right - 1, theme['border'])
@@ -258,16 +258,15 @@ def draw(screen, state):
             put(screen, body_top + list_height, 1, '─' * (right - 1), right - 1, theme['border'])
     rows = state.rows()
     selected = state.selected()
-    nodes, _ = state.trees[state.group_by]
     start = max(0, min(state.position - list_height // 2, len(rows) - list_height))
     for offset, (identity, label) in enumerate(rows[start:start + list_height]):
-        attribute = theme['text'] if state.searching or nodes[identity]['kind'] == 'skill' else theme['muted']
+        attribute = theme['text']
         if identity == selected:
             attribute = theme['selected']
         put(screen, body_top + offset, content_x,
             ('› ' if identity == selected else '  ') + label, list_width, attribute)
     if not rows:
-        put(screen, body_top, content_x, 'No matching skills.', list_width, theme['muted'])
+        put(screen, body_top, content_x, 'No matching skills.', list_width, theme['text'])
     if preview_box:
         y, x, count, columns = preview_box
         lines = []
@@ -278,10 +277,10 @@ def draw(screen, state):
         for index, line in enumerate(lines[state.preview_offset:state.preview_offset + count]):
             put(screen, y + index, x, line, columns, theme['text'])
     put(screen, height - 4, 1, '─' * (right - 1), right - 1, theme['border'])
-    put(screen, height - 3, content_x, state.notice, content_width, theme['muted'])
+    put(screen, height - 3, content_x, state.notice, content_width, theme['text'])
     put(screen, height - 2, content_x,
         '{} rows | Arrows/j/k move | Left/Right fold | Ctrl-D/U preview | F2 preview'.format(len(rows)),
-        content_width, theme['muted'])
+        content_width, theme['text'])
     if state.searching:
         try:
             curses.curs_set(1)
