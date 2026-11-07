@@ -92,6 +92,7 @@ skills from different publishers appear together under `writing`.
 | --- | --- |
 | `writing` | Draft docs, articles, PR descriptions, marketing copy, and team communications; edit prose. |
 | `review` | Review code or interfaces and reflect on completed work. |
+| `git` | Stage related changes and create conventional Git commits with [GitHub’s git-commit skill](https://github.com/github/awesome-copilot/tree/main/skills/git-commit). |
 | `design` | Design interfaces and explore visual prototypes. |
 | `architecture` | Design module boundaries, component APIs, domain models, and software systems. |
 | `debugging` | Diagnose bugs and regressions. |
@@ -105,7 +106,7 @@ skills from different publishers appear together under `writing`.
 | `business` | Validate demand and review product strategy and scope. |
 | `general` | Select a workflow or route a task; retain newly discovered skills awaiting categorization. |
 
-All 53 selected skills are assigned once. Source names such as `matt` remain
+All 54 selected skills are assigned once. Source names such as `matt` remain
 stable provenance IDs, not browsing categories.
 
 ### Business selection

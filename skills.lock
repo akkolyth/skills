@@ -1,5 +1,5 @@
 {
-  "manifest": "8840949eabe369a10a83b6920405cbfff3a948af672c0c82fc598b6319ded824",
+  "manifest": "c26f62f4ba7d7f6ff28014ac591f7da633bd6ecfe3cb562ccdd71e84517deac7",
   "sources": {
     "anthropic": {
       "commit": "2c5958ecac7cee2b583967a2c4981d0f4a75c579",
@@ -250,6 +250,18 @@
           "name": "gstack-openclaw-retro",
           "path": "openclaw/skills/gstack-openclaw-retro/SKILL.md",
           "upstream_name": "gstack-openclaw-retro"
+        }
+      ]
+    },
+    "github": {
+      "commit": "797337f33f73e35d08d82f840e21c4b8c4932d88",
+      "repo": "https://github.com/github/awesome-copilot.git",
+      "skills": [
+        {
+          "description": "Use this skill when the user wants to make a Git commit or split changes into more than one commit. Also use it when the user types \"/commit\" or asks for a conventional commit. The skill examines the diff, stages the related files, writes a Conventional Commits message, and runs git commit. Do not use it when the user wants only a commit message and no commit. Do not use it to push, open a pull request, rebase, or change the commit history.",
+          "name": "git-commit",
+          "path": "skills/git-commit/SKILL.md",
+          "upstream_name": "git-commit"
         }
       ]
     },
@@ -518,7 +530,7 @@
       ]
     },
     "personal": {
-      "commit": "b23e2e5c6a4a60959cec42e9c56c7764da3af0e5",
+      "commit": "257ee87389c83671ed06beb9d25a4b2fdb351656",
       "repo": "https://github.com/akkolyth/skills.git",
       "skills": [
         {

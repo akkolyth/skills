@@ -51,6 +51,11 @@
       "repo": "mattpocock/skills",
       "ref": "main",
       "discover": "skills/**/SKILL.md"
+    },
+    "github": {
+      "repo": "github/awesome-copilot",
+      "ref": "main",
+      "discover": "skills/git-commit/SKILL.md"
     }
   },
   "namespaces": {
@@ -125,6 +130,9 @@
     "general": [
       "personal/*",
       "matt/ask-matt"
+    ],
+    "git": [
+      "github/git-commit"
     ]
   },
   "fallbacks": {
