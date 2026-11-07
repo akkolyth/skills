@@ -1,15 +1,8 @@
-"""Read-only fzf browser for the locked skill selection."""
-import os
-from pathlib import Path
+"""Tree and preview data for the persistent terminal browser."""
 import re
-import shlex
-import shutil
-import subprocess
 import sys
-import tempfile
 import textwrap
 
-from .cli import Error
 
 
 ANSI = re.compile(r'\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]')
@@ -153,110 +146,5 @@ def snapshot(manager, lock, namespace):
 def browse(manager, lock, namespace=None, query='', group_by='use-case'):
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         raise ValueError('Interactive browsing requires a terminal; use skill list --plain')
-    executable = shutil.which('fzf')
-    if executable is None:
-        raise ValueError('Interactive browsing requires fzf. Install fzf or use skill list --plain')
-    skills, rows, previews, trees = snapshot(manager, lock, namespace)
-    if not skills:
-        print('No skills match this namespace.')
-        return
-    if group_by not in trees:
-        raise ValueError('Unknown tree grouping: ' + group_by)
-    collapsed_modes = {mode: set() for mode in trees}
-    with tempfile.TemporaryDirectory(prefix='skill-viewer-') as temporary:
-        folder = Path(temporary)
-        preview = 'cat -- ' + shlex.quote(str(folder)) + '/{1}'
-        preview_position = 'down,50%,wrap' if shutil.get_terminal_size().columns < 100 else 'right,55%,wrap'
-        command = [executable, '--layout=reverse', '--border', '--delimiter=\t',
-                   '--no-multi', '--cycle', '--no-hscroll',
-                   '--preview=' + preview, '--preview-window=' + preview_position]
-        environment = os.environ.copy()
-        environment.pop('FZF_DEFAULT_OPTS', None)
-        environment.pop('FZF_DEFAULT_COMMAND', None)
-        searching = bool(query)
-        selected = 0
-        notice = ''
-        while True:
-            for index, preview_text in enumerate(previews):
-                (folder / str(index)).write_text(preview_text)
-            nodes, roots = trees[group_by]
-            collapsed = collapsed_modes[group_by]
-            for identity, node in nodes.items():
-                if node['kind'] != 'skill':
-                    (folder / str(identity)).write_text('{}\n{} skills\n\nEnter to expand or collapse.\nTab to switch tree mode.\n/ to search skills.\n'.format(
-                        node['label'], node['count']))
-            bindings = 'ctrl-j:down,ctrl-k:up,ctrl-d:preview-page-down,ctrl-u:preview-page-up,f2:toggle-preview'
-            if searching:
-                mode = ['--with-nth=2..', '--prompt=/ ', '--query=' + query, '--expect=enter,esc',
-                        '--header=Search skills | Esc {} tree | Up/Down move | Enter details | F2 preview'.format(group_by)]
-                offset = selected if selected < len(skills) else 0
-                ordered = rows[offset:] + rows[:offset]
-                allowed = set(range(len(skills)))
-            else:
-                mode = ['--with-nth=2', '--disabled', '--no-sort', '--prompt=skills > ', '--query=',
-                        '--expect=enter,/,tab,r',
-                        '--header={} | Tab {} | / search | r refresh | Enter expand/details | Esc quit{}'.format(
-                            'Use case' if group_by == 'use-case' else 'Provider',
-                            'provider' if group_by == 'use-case' else 'use case',
-                            '\n' + notice if notice else '')]
-                bindings += ',change:clear-query,j:down,k:up'
-                visible = visible_tree(nodes, roots, collapsed)
-                ordered = ['{}\t{}'.format(identity, label) for identity, label in visible]
-                allowed = {identity for identity, _ in visible}
-            result = subprocess.run(command + mode + ['--bind=' + bindings],
-                                    input='\n'.join(ordered) + '\n', text=True,
-                                    stdout=subprocess.PIPE, env=environment)
-            empty_search_escape = searching and result.returncode == 1 and result.stdout.strip() == 'esc'
-            if result.returncode in (1, 130) and not empty_search_escape:
-                return
-            if result.returncode and not empty_search_escape:
-                raise ValueError('fzf exited with status ' + str(result.returncode))
-            lines = result.stdout.splitlines()
-            if not lines or lines[0] not in ('enter', '/', 'esc', 'tab', 'r'):
-                raise ValueError('fzf returned an invalid action')
-            key = lines[0]
-            if len(lines) > 1:
-                identity = lines[1].split('\t', 1)[0].strip()
-                if not identity.isdigit() or int(identity) not in allowed:
-                    raise ValueError('fzf returned an invalid selection')
-                selected = int(identity)
-            elif key == 'enter':
-                raise ValueError('fzf returned no selection')
-            if not searching and key == 'r':
-                print('Refreshing locked skills...', flush=True)
-                try:
-                    with manager.exclusive():
-                        fresh_lock = manager.locked()
-                        manager.refresh(fresh_lock)
-                        fresh_snapshot = snapshot(manager, fresh_lock, namespace)
-                    lock = fresh_lock
-                    skills, rows, previews, trees = fresh_snapshot
-                    if not skills:
-                        print('Refresh complete. No skills match this namespace.')
-                        return
-                    collapsed_modes = {mode: set() for mode in trees}
-                    selected = 0
-                    notice = 'Refreshed {} skills.'.format(len(skills))
-                except (Error, OSError, ValueError, TypeError, KeyError, UnicodeError) as exc:
-                    notice = 'Refresh failed: ' + clean(str(exc))
-                    print(notice, file=sys.stderr, flush=True)
-            elif not searching and key == 'tab':
-                group_by = 'provider' if group_by == 'use-case' else 'use-case'
-                selected = 0
-            elif not searching and key == '/':
-                searching = True
-                query = ''
-            elif searching and key == 'esc':
-                searching = False
-                query = ''
-            elif key == 'enter':
-                if not searching and nodes[selected]['kind'] != 'skill':
-                    if selected in collapsed:
-                        collapsed.remove(selected)
-                    else:
-                        collapsed.add(selected)
-                else:
-                    print((folder / str(selected)).read_text(), end='')
-                    return
-            else:
-                raise ValueError('fzf returned an invalid mode action')
+    from .interactive import run
+    run(manager, lock, namespace, query, group_by)

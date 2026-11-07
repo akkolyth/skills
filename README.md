@@ -31,7 +31,8 @@ before resolving it on another machine. If you use GitHub CLI, run
 
 ## Interactive viewer
 
-Install `fzf` (for example `sudo apt install fzf` on Debian/Ubuntu), then run:
+The interactive viewer uses Python's standard curses terminal support. Install
+`nvim` to open selected skill files, then run:
 
 ```sh
 ./skill                         # Interactive browser in a terminal
@@ -46,15 +47,16 @@ Navigation is the default: use Up/Down, j/k, or Ctrl-J/Ctrl-K to move. Press `/`
 to enter fuzzy search across namespaces, source identities, and descriptions.
 Esc clears search and returns to navigation; Esc in navigation or Ctrl-C closes
 the viewer. `--query` starts directly in search mode. Use Ctrl-D/Ctrl-U to scroll
-the preview, F2 to toggle it, and Enter to print the selected skill's details.
+the preview and F2 to toggle it. Enter on a skill opens its installed `SKILL.md`
+in `nvim -R`; quit with `:q` to return to the same position in the viewer.
 The preview shows the description, pinned provenance, recorded installation
 status, and installed `SKILL.md` when available (up to 64 KiB). Narrow terminals
 place the preview below the list. Ordinary browsing works offline from the
 lockfile and does not change the installation or hold the installation lock.
 Press `r` in navigation mode to refresh and reload; this may fetch missing pinned
 sources and run explicitly declared preparation commands for changed runtimes.
-The browser uses its own fzf options so custom `FZF_DEFAULT_OPTS` cannot alter
-selection or preview behavior. Plain listing does not require fzf.
+Tree navigation, search, and mode changes update one persistent terminal screen.
+The viewer temporarily suspends its screen only while the external editor runs.
 
 ## Tree view
 
@@ -76,12 +78,15 @@ Namespace filtering works in both modes. Multiple source aliases from the same
 repository share one repository branch; leaf labels retain their source aliases
 so similarly named skills stay distinguishable.
 
-The interactive browser opens as an expanded tree. Press **Tab** while navigating
+The interactive browser initially shows groups with skill leaves collapsed:
+use case → repository, or provider → repository → use case. Press **Tab** while navigating
 to switch between use case and provider modes. Each mode retains its own collapsed
-branches. Enter on a group collapses or expands it; Enter on a skill shows details.
+branches. Enter on a group collapses or expands it; Right expands, and Left
+collapses or moves to the parent. Enter on a skill opens it in `nvim`.
 Press `/` to search skills by namespace, repository, source identity, or full
 description. Search results are flat; Esc returns to the tree and retains collapsed
-branches. Navigation restarts at the top when the tree changes.
+branches. Tree changes preserve the current selection without restarting the
+terminal screen. The printable `tree` command still includes all skill leaves.
 
 ## Desired state
 
