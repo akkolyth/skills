@@ -1,5 +1,5 @@
 {
-  "manifest": "07fcbcf6f16ae221facf93f6702b4736750e6229911171aa6099cc99fba802eb",
+  "manifest": "a7780eb9ee5e0922be73aa5fe509f8bf35ca3bf2272fc9d5e15c06d35ce889c0",
   "sources": {
     "anthropic": {
       "commit": "2c5958ecac7cee2b583967a2c4981d0f4a75c579",
@@ -904,6 +904,114 @@
           "name": "writing-clearly-and-concisely",
           "path": "skills/writing-clearly-and-concisely/SKILL.md",
           "upstream_name": "writing-clearly-and-concisely"
+        }
+      ]
+    },
+    "testdino": {
+      "commit": "8674a2a2186a02f86852e061f6166a500ae30f7c",
+      "repo": "https://github.com/testdino-hq/google-styleguides-skills.git",
+      "skills": [
+        {
+          "description": "Google's official AngularJS style guide. Covers controllers, services, directives, modules, dependency injection, and AngularJS 1.x best practices.",
+          "name": "angularjs",
+          "path": "angularjs/SKILL.md",
+          "upstream_name": "angularjs"
+        },
+        {
+          "description": "Google's official Common Lisp style guide. Covers naming conventions, formatting, macros, packages, documentation strings, and Lisp best practices.",
+          "name": "common-lisp",
+          "path": "common-lisp/SKILL.md",
+          "upstream_name": "common-lisp"
+        },
+        {
+          "description": "Google's official C++ style guide. Covers headers, naming conventions, formatting, classes, memory management, RAII, smart pointers, and modern C++ features.",
+          "name": "cpp",
+          "path": "cpp/SKILL.md",
+          "upstream_name": "cpp"
+        },
+        {
+          "description": "Google's official C# style guide. Covers naming conventions, formatting, LINQ, async/await, XML documentation, and .NET best practices.",
+          "name": "csharp",
+          "path": "csharp/SKILL.md",
+          "upstream_name": "csharp"
+        },
+        {
+          "description": "Google's official Go style guide. Covers gofmt formatting, naming conventions, error handling, interfaces, concurrency patterns, and package organization. Enforces idiomatic Go code with short variable names and explicit error checks.",
+          "name": "go",
+          "path": "go/SKILL.md",
+          "upstream_name": "go"
+        },
+        {
+          "description": "Google's official HTML/CSS style guide. Covers formatting, naming, semantics, accessibility, and best practices for web markup and styling.",
+          "name": "html-css",
+          "path": "html-css/SKILL.md",
+          "upstream_name": "html-css"
+        },
+        {
+          "description": "Google's official Java style guide. Covers 2-space indentation, 100-char line limit, naming conventions, braces, imports, Javadoc, exception handling, lambdas, and streams. Enforces @Override annotations and specific imports.",
+          "name": "java",
+          "path": "java/SKILL.md",
+          "upstream_name": "java"
+        },
+        {
+          "description": "Google's official JavaScript style guide for ES6+. Covers const/let, arrow functions, template literals, destructuring, modules, naming conventions, JSDoc, and formatting. Enforces modern JavaScript patterns and best practices.",
+          "name": "javascript",
+          "path": "javascript/SKILL.md",
+          "upstream_name": "javascript"
+        },
+        {
+          "description": "Google's official JSON style guide. Covers formatting, naming conventions, structure, and JSON best practices for APIs and configuration.",
+          "name": "json",
+          "path": "json/SKILL.md",
+          "upstream_name": "json"
+        },
+        {
+          "description": "Google's official Markdown style guide. Covers formatting, structure, links, lists, and Markdown best practices for documentation.",
+          "name": "markdown",
+          "path": "markdown/SKILL.md",
+          "upstream_name": "markdown"
+        },
+        {
+          "description": "Google's official Objective-C style guide. Covers naming conventions, formatting, memory management, properties, protocols, categories, and Objective-C best practices.",
+          "name": "objective-c",
+          "path": "objective-c/SKILL.md",
+          "upstream_name": "objective-c"
+        },
+        {
+          "description": "Google's official Python style guide extending PEP 8. Covers type annotations, Google-style docstrings, imports, naming conventions, f-strings, comprehensions, and exception handling. Enforces 80-char line length and 4-space indentation.",
+          "name": "python",
+          "path": "python/SKILL.md",
+          "upstream_name": "python"
+        },
+        {
+          "description": "Google's official R style guide. Covers naming conventions, formatting, functions, documentation, and R best practices for data analysis.",
+          "name": "r",
+          "path": "r/SKILL.md",
+          "upstream_name": "r"
+        },
+        {
+          "description": "Google's official Shell scripting style guide. Covers Bash scripting, naming conventions, error handling, portability, and shell best practices.",
+          "name": "shell",
+          "path": "shell/SKILL.md",
+          "upstream_name": "shell"
+        },
+        {
+          "description": "Google's official Swift style guide. Covers naming conventions, optionals, protocols, error handling, access control, formatting, and Swift best practices.",
+          "name": "swift",
+          "path": "swift/SKILL.md",
+          "upstream_name": "swift"
+        },
+        {
+          "description": "Google's official TypeScript style guide. Covers strict mode, type annotations, interfaces vs types, null handling, naming conventions, imports, and common mistakes. Enforces explicit return types, readonly properties, and avoidance of any/non-null assertions.",
+          "name": "typescript",
+          "path": "typescript/SKILL.md",
+          "upstream_name": "typescript"
+        },
+        {
+          "description": "Google's official Vim script style guide. Covers plugin structure, naming conventions, variable scoping, error handling, portability, and Vimscript best practices.",
+          "name": "vim-script",
+          "path": "vim-script/SKILL.md",
+          "upstream_name": "vim-script"
         }
       ]
     },

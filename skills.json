@@ -120,6 +120,11 @@
       "repo": "github/awesome-copilot",
       "ref": "main",
       "discover": "skills/git-commit/SKILL.md"
+    },
+    "testdino": {
+      "repo": "testdino-hq/google-styleguides-skills",
+      "ref": "main",
+      "discover": "*/SKILL.md"
     }
   },
   "namespaces": {
@@ -131,7 +136,8 @@
       "softaworks/*",
       "matt/writing-*",
       "matt/pr",
-      "garry/document-*"
+      "garry/document-*",
+      "testdino/markdown"
     ],
     "review": [
       "obra/*",
@@ -278,6 +284,7 @@
   "fallbacks": {
     "matt": "general",
     "anthropic": "general",
-    "garry": "general"
+    "garry": "general",
+    "testdino": "style"
   }
 }
