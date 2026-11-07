@@ -31,6 +31,10 @@ requires an exception, explain it briefly.
   unless a mandatory repository rule requires them.
 - A commit workflow does not authorize committing, pushing, or publishing;
   follow the user's request and applicable project authorization.
+- PRs are optional when the user's instructions and repository workflow allow
+  direct pushes to `main` or `master`; do not invent a PR requirement.
+- For PR descriptions, follow the repository template and scale detail to the
+  change. Diagrams and separate risk sections are optional for small changes.
 
 ## Load detail when needed
 
@@ -42,6 +46,7 @@ only for the relevant task; read its supporting references only as needed.
 | Coding decisions need more guidance on keeping the change minimal and complete | [Ponytail](../implementation-ponytail-ponytail/SKILL.md) |
 | Writing or reviewing Python | [Google Python style](../style-testdino-python/SKILL.md), with the line-length override above |
 | The user asks for a commit | [Git commit workflow](../git-github-git-commit/SKILL.md), with the message preferences above |
+| Writing a PR description | [PR writing](../writing-matt-pr/SKILL.md), with the PR preferences above |
 | Co-authoring a substantial document, proposal, or specification | [Doc coauthoring](../writing-anthropic-doc-coauthoring/SKILL.md) |
 | Drafting or editing substantial prose, or polishing unclear text | [Clear and concise writing](../writing-softaworks-writing-clearly-and-concisely/SKILL.md) |
 
