@@ -1,5 +1,5 @@
 {
-  "manifest": "a7780eb9ee5e0922be73aa5fe509f8bf35ca3bf2272fc9d5e15c06d35ce889c0",
+  "manifest": "86715feede65cf68a7d2ef940ceeaf3b55752cfe525925b1a9ab2995f66d8916",
   "sources": {
     "anthropic": {
       "commit": "2c5958ecac7cee2b583967a2c4981d0f4a75c579",
@@ -226,6 +226,48 @@
           "name": "write-spec",
           "path": "product-management/skills/write-spec/SKILL.md",
           "upstream_name": "write-spec"
+        }
+      ]
+    },
+    "antislop": {
+      "commit": "9504989f162a92b1996853eccbb3d8a86e73df68",
+      "repo": "https://github.com/miqdadbadjuber/anti-slop.git",
+      "skills": [
+        {
+          "description": "Code comment hygiene for AI coding agents: remove generic AI-slop comments, keep the valuable ones, never touch the code.",
+          "name": "antislop-code",
+          "path": "skills/antislop-code/SKILL.md",
+          "upstream_name": "antislop-code"
+        },
+        {
+          "description": "Copy and text skill for antislop. Use when writing or editing prose: headlines, tone, CTAs, and anti-AI-writing patterns. Load with the core.",
+          "name": "antislop-copywriting",
+          "path": "skills/antislop-copywriting/SKILL.md",
+          "upstream_name": "antislop-copywriting"
+        },
+        {
+          "description": "Human and accessibility skill for antislop. Contrast, keyboard, focus, states, and interaction affordances for real people. Includes the contrast checker.",
+          "name": "antislop-human",
+          "path": "skills/antislop-human/SKILL.md",
+          "upstream_name": "antislop-human"
+        },
+        {
+          "description": "Mobile layout skill for antislop. Use for layouts that reflow across screen sizes, phone to desktop: grids, overflow, tap targets. Load with the core.",
+          "name": "antislop-layoutmobile",
+          "path": "skills/antislop-layoutmobile/SKILL.md",
+          "upstream_name": "antislop-layoutmobile"
+        },
+        {
+          "description": "UI and visual skill for antislop. Use when building or editing any interface: color, layout, components, motion, and page performance. Load with the core.",
+          "name": "antislop-ui",
+          "path": "skills/antislop-ui/SKILL.md",
+          "upstream_name": "antislop-ui"
+        },
+        {
+          "description": "Anti Slop: Rules for AI Coding Agents. The core filter. Load always to stop generic AI slop.",
+          "name": "antislop",
+          "path": "skills/antislop/SKILL.md",
+          "upstream_name": "antislop"
         }
       ]
     },

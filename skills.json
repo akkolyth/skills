@@ -125,6 +125,11 @@
       "repo": "testdino-hq/google-styleguides-skills",
       "ref": "main",
       "discover": "*/SKILL.md"
+    },
+    "antislop": {
+      "repo": "miqdadbadjuber/anti-slop",
+      "ref": "main",
+      "discover": "skills/*/SKILL.md"
     }
   },
   "namespaces": {
@@ -137,7 +142,8 @@
       "matt/writing-*",
       "matt/pr",
       "garry/document-*",
-      "testdino/markdown"
+      "testdino/markdown",
+      "antislop/antislop-copywriting"
     ],
     "review": [
       "obra/*",
@@ -148,7 +154,8 @@
       "garry/devex-review",
       "garry/health",
       "garry/retro",
-      "garry/review"
+      "garry/review",
+      "antislop/antislop-code"
     ],
     "design": [
       "anthropic/frontend-design",
@@ -248,7 +255,8 @@
     ],
     "general": [
       "personal/*",
-      "matt/ask-matt"
+      "matt/ask-matt",
+      "antislop/antislop"
     ],
     "git": [
       "github/git-commit",
@@ -285,6 +293,7 @@
     "matt": "general",
     "anthropic": "general",
     "garry": "general",
-    "testdino": "style"
+    "testdino": "style",
+    "antislop": "design"
   }
 }

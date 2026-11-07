@@ -110,6 +110,7 @@ skills from different publishers appear together under `writing`.
 | `debugging` | Diagnose bugs and regressions. |
 | `planning` | Clarify requirements and turn ideas into specs, decisions, and tickets. |
 | `implementation` | Implement specs and optimize application code. |
+| `style` | Apply language-specific coding conventions and formatting guides. |
 | `testing` | Develop test-first and improve test fixtures. |
 | `setup` | Configure repositories, hooks, architecture tooling, and guided setup steps. |
 | `learning` | Learn concepts, clarify explanations, and create exercises. |
@@ -122,8 +123,25 @@ skills from different publishers appear together under `writing`.
 | `security` | Audit security and apply safeguards to agent editing sessions. |
 | `deployment` | Deploy changes and monitor a release after deployment. |
 
-All 130 selected skills are assigned once. Source names such as `matt` remain
+All 153 selected skills are assigned once. Source names such as `matt` remain
 stable provenance IDs, not browsing categories.
+
+### Anti-slop collection
+
+The six skills from [anti-slop](https://github.com/miqdadbadjuber/anti-slop)
+include a shared core in `general`, comment hygiene in `review`, prose editing
+in `writing`, and visual, responsive-layout, and accessibility guidance in
+`design`. Each supplement requires the core. When upstream instructions say
+to read `antislop.md`, read
+`.agents/skills/general-antislop-antislop/SKILL.md` from this checkout; upstream
+skill contents retain their original filenames and wording.
+
+The accessibility skill includes its contrast checker and reference documents.
+Run the checker with
+`python3 .agents/skills/design-antislop-antislop-human/contrast-check.py` followed
+by foreground and background hex colors. This installation does not register
+the optional MCP server or install agent hooks. Update or remove these skills
+through this manager's manifest and lockfile, rather than the upstream installer.
 
 ### Business selection
 
