@@ -23,6 +23,11 @@ The included manifest installs into this checkout's `.agents/skills`, never your
 global agent configuration. Run commands from the repository root, or pass
 `--manifest /absolute/path/skills.json` before the command.
 
+The default selection includes this repository's own init skill through the
+`personal` source. This repository is private; configure Git authentication
+before resolving it on another machine. If you use GitHub CLI, run
+`gh auth setup-git` once. Git credentials are never stored in the manifest or lock.
+
 ## Desired state
 
 ```json
@@ -100,17 +105,17 @@ There is no automatic garbage collection yet. Keep `.skill-state` while its
 managed symlink is in use. Neither update nor refresh executes upstream scripts;
 selected symlinks and submodules are rejected rather than followed.
 
-## Optional init skill
+## Init skill
 
 `skills/general-init/SKILL.md` is this project's catalog router. It reads the
 active installation's generated `catalog.json` and loads only skills relevant to
 the task. It does not install skills or bypass project instructions.
 
-After the repository revision containing it is published, add a source such as
-`"self": {"repo": "akkolyth/skills", "discover": "skills/*/SKILL.md"}` and a
-namespace selector such as `"general": ["self/*"]`, then update and refresh.
-It follows the same desired-state rules as every other skill. The initial
-manifest deliberately does not select a revision that has not been published.
+The included manifest selects it through `"general": ["personal/*"]`, and its
+installed name is `general-personal-general-init`. It follows the same
+desired-state rules as every other skill: remove that selector and run update
+and refresh to remove it. Add new personal skills under `skills/` and publish
+them; the next update discovers them without per-skill registry edits.
 
 ## Development
 

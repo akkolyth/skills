@@ -1,5 +1,5 @@
 {
-  "manifest": "973ffa52d9d422f1d1638712c244aac9f38a200a6c47a56c7b07c9d43f73a064",
+  "manifest": "0105b3a8f9a19470b0fa35f4a909dcb307ba8a53fde1a28b9dcebd7a7450f10a",
   "sources": {
     "anthropic": {
       "commit": "2c5958ecac7cee2b583967a2c4981d0f4a75c579",
@@ -142,6 +142,18 @@
           "name": "requesting-code-review",
           "path": "skills/requesting-code-review/SKILL.md",
           "upstream_name": "requesting-code-review"
+        }
+      ]
+    },
+    "personal": {
+      "commit": "222d4867c6da726a7ea5f4059316b5dc24b5546b",
+      "repo": "https://github.com/akkolyth/skills.git",
+      "skills": [
+        {
+          "description": "Inspect a project's instructions and the installed skill catalog to choose relevant skills when the user asks to initialize a skill-assisted workflow or find which installed skills fit a task.",
+          "name": "general-init",
+          "path": "skills/general-init/SKILL.md",
+          "upstream_name": "general-init"
         }
       ]
     },

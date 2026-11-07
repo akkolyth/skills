@@ -26,6 +26,11 @@
       "repo": "obra/superpowers",
       "ref": "main",
       "discover": "skills/requesting-code-review/SKILL.md"
+    },
+    "personal": {
+      "repo": "akkolyth/skills",
+      "ref": "main",
+      "discover": "skills/*/SKILL.md"
     }
   },
   "namespaces": {
@@ -42,6 +47,9 @@
       "vercel/react-best-practices",
       "vercel/composition-patterns",
       "obra/*"
+    ],
+    "general": [
+      "personal/*"
     ]
   }
 }
