@@ -59,7 +59,7 @@ class ViewerTests(unittest.TestCase):
             preview_text = Path(args[2]).read_text()
             self.assertIn('Not installed', preview_text)
             self.assertNotIn('\x1b', preview_text)
-            return subprocess.CompletedProcess(command, 0, '0\tcode\ttest/alpha\tignored\n')
+            return subprocess.CompletedProcess(command, 0, 'enter\n0\tcode\ttest/alpha\tignored\n')
         with patch('sys.stdin', Terminal()), patch('sys.stdout', Terminal()) as output, \
                 patch('skill_manager.viewer.shutil.which', return_value='/usr/bin/fzf'), \
                 patch('skill_manager.viewer.subprocess.run', side_effect=run), \
@@ -80,6 +80,48 @@ class ViewerTests(unittest.TestCase):
             self.assertIn('No skills', output.getvalue())
             run.return_value = subprocess.CompletedProcess([], 130, '')
             browse(self.manager, self.lock)
+
+    def test_slash_search_escape_returns_to_navigation_and_preserves_selection(self):
+        self.skills.append(dict(self.skills[0], name='beta', id='test/beta',
+                                installed_name='code-test-beta'))
+        commands = []
+        replies = iter(['/\n1\tcode\ttest/beta\n', 'esc\n',
+                        '/\n1\tcode\ttest/beta\n', 'enter\n1\tcode\ttest/beta\n'])
+
+        def run(command, **kwargs):
+            commands.append((command, kwargs['input']))
+            return subprocess.CompletedProcess(command, 0, next(replies))
+
+        with patch('sys.stdin', Terminal()), patch('sys.stdout', Terminal()) as output, \
+                patch('skill_manager.viewer.shutil.which', return_value='/usr/bin/fzf'), \
+                patch('skill_manager.viewer.subprocess.run', side_effect=run):
+            browse(self.manager, self.lock)
+        self.assertIn('code-test-beta', output.getvalue())
+        self.assertIn('--disabled', commands[0][0])
+        self.assertIn('change:clear-query,j:down,k:up', commands[0][0][-1])
+        self.assertIn('--expect=enter,/', commands[0][0])
+        self.assertNotIn('--disabled', commands[1][0])
+        self.assertIn('--expect=enter,esc', commands[1][0])
+        self.assertTrue(commands[1][1].startswith('1\t'))
+        self.assertIn('--disabled', commands[2][0])
+        self.assertIn('--query=', commands[2][0])
+
+    def test_initial_query_starts_search_and_escape_without_match_returns_to_navigation(self):
+        calls = []
+        replies = iter([subprocess.CompletedProcess([], 1, 'esc\n'),
+                        subprocess.CompletedProcess([], 130, '')])
+
+        def run(command, **kwargs):
+            calls.append(command)
+            return next(replies)
+
+        with patch('sys.stdin', Terminal()), patch('sys.stdout', Terminal()), \
+                patch('skill_manager.viewer.shutil.which', return_value='/usr/bin/fzf'), \
+                patch('skill_manager.viewer.subprocess.run', side_effect=run):
+            browse(self.manager, self.lock, query='unmatched')
+        self.assertIn('--query=unmatched', calls[0])
+        self.assertNotIn('--disabled', calls[0])
+        self.assertIn('--disabled', calls[1])
 
     def test_missing_fzf_and_nonterminal_are_actionable(self):
         with patch('sys.stdin', io.StringIO()), self.assertRaisesRegex(ValueError, '--plain'):

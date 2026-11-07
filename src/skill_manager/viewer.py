@@ -77,20 +77,53 @@ def browse(manager, lock, namespace=None, query=''):
         preview_position = 'down,50%,wrap' if shutil.get_terminal_size().columns < 100 else 'right,55%,wrap'
         command = [executable, '--layout=reverse', '--border', '--delimiter=\t',
                    '--with-nth=2..', '--no-multi', '--cycle', '--no-hscroll',
-                   '--prompt=Skills > ', '--query=' + query,
-                   '--header=Type to search | Up/Down or Ctrl-J/K move | Enter details | Esc quit | F2 preview',
-                   '--preview=' + preview, '--preview-window=' + preview_position,
-                   '--bind=ctrl-j:down,ctrl-k:up,ctrl-d:preview-page-down,ctrl-u:preview-page-up,f2:toggle-preview']
+                   '--preview=' + preview, '--preview-window=' + preview_position]
         environment = os.environ.copy()
         environment.pop('FZF_DEFAULT_OPTS', None)
         environment.pop('FZF_DEFAULT_COMMAND', None)
-        result = subprocess.run(command, input='\n'.join(rows) + '\n', text=True,
-                                stdout=subprocess.PIPE, env=environment)
-        if result.returncode in (1, 130):
-            return
-        if result.returncode:
-            raise ValueError('fzf exited with status ' + str(result.returncode))
-        identity = result.stdout.split('\t', 1)[0].strip()
-        if not identity.isdigit() or int(identity) >= len(skills):
-            raise ValueError('fzf returned an invalid selection')
-        print((folder / str(int(identity))).read_text(), end='')
+        searching = bool(query)
+        selected = 0
+        while True:
+            bindings = 'ctrl-j:down,ctrl-k:up,ctrl-d:preview-page-down,ctrl-u:preview-page-up,f2:toggle-preview'
+            if searching:
+                mode = ['--prompt=/ ', '--query=' + query, '--expect=enter,esc',
+                        '--header=Type to search | Esc navigation | Up/Down move | Enter details | F2 preview']
+            else:
+                mode = ['--disabled', '--no-sort', '--prompt=Skills > ', '--query=', '--expect=enter,/',
+                        '--header=/ search | Up/Down or j/k move | Enter details | Esc quit | F2 preview']
+                bindings += ',change:clear-query,j:down,k:up'
+            # Separate sessions avoid newer fzf actions and permit literal '/' in search.
+            # Put the prior selection first when changing modes, retaining stable IDs.
+            ordered = rows[selected:] + rows[:selected]
+            result = subprocess.run(command + mode + ['--bind=' + bindings],
+                                    input='\n'.join(ordered) + '\n', text=True,
+                                    stdout=subprocess.PIPE, env=environment)
+            # fzf exits 1 when Esc is expected but the search has no matching row.
+            # The action is still emitted and must return to navigation.
+            empty_search_escape = searching and result.returncode == 1 and result.stdout.strip() == 'esc'
+            if result.returncode in (1, 130) and not empty_search_escape:
+                return
+            if result.returncode and not empty_search_escape:
+                raise ValueError('fzf exited with status ' + str(result.returncode))
+            lines = result.stdout.splitlines()
+            if not lines or lines[0] not in ('enter', '/', 'esc'):
+                raise ValueError('fzf returned an invalid action')
+            key = lines[0]
+            if len(lines) > 1:
+                identity = lines[1].split('\t', 1)[0].strip()
+                if not identity.isdigit() or int(identity) >= len(skills):
+                    raise ValueError('fzf returned an invalid selection')
+                selected = int(identity)
+            elif key == 'enter':
+                raise ValueError('fzf returned no selection')
+            if not searching and key == '/':
+                searching = True
+                query = ''
+            elif searching and key == 'esc':
+                searching = False
+                query = ''
+            elif key == 'enter':
+                print((folder / str(selected)).read_text(), end='')
+                return
+            else:
+                raise ValueError('fzf returned an invalid mode action')

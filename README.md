@@ -41,9 +41,11 @@ Install `fzf` (for example `sudo apt install fzf` on Debian/Ubuntu), then run:
 ./skill list | less              # Piped output stays plain
 ```
 
-Type to fuzzy-search namespaces, source identities, and full descriptions. Use
-Up/Down or Ctrl-J/Ctrl-K to move, Ctrl-D/Ctrl-U to scroll the preview, F2 to toggle
-it, Enter to print the selected skill's details, and Esc or Ctrl-C to close.
+Navigation is the default: use Up/Down, j/k, or Ctrl-J/Ctrl-K to move. Press `/`
+to enter fuzzy search across namespaces, source identities, and descriptions.
+Esc clears search and returns to navigation; Esc in navigation or Ctrl-C closes
+the viewer. `--query` starts directly in search mode. Use Ctrl-D/Ctrl-U to scroll
+the preview, F2 to toggle it, and Enter to print the selected skill's details.
 The preview shows the description, pinned provenance, recorded installation
 status, and installed `SKILL.md` when available (up to 64 KiB). Narrow terminals
 place the preview below the list. Browse works offline from the lockfile and
