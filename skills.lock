@@ -1,5 +1,5 @@
 {
-  "manifest": "86715feede65cf68a7d2ef940ceeaf3b55752cfe525925b1a9ab2995f66d8916",
+  "manifest": "3033e64d41eba13bfcb6b19d6747f0a0259043e6e05002094bb04915b91f596f",
   "sources": {
     "anthropic": {
       "commit": "2c5958ecac7cee2b583967a2c4981d0f4a75c579",
@@ -934,6 +934,18 @@
           "name": "general-init",
           "path": "skills/general-init/SKILL.md",
           "upstream_name": "general-init"
+        }
+      ]
+    },
+    "ponytail": {
+      "commit": "96608e078b2d5ea607c5c3b8b5a54d1c1fba6846",
+      "repo": "https://github.com/DietrichGebert/ponytail.git",
+      "skills": [
+        {
+          "description": "Lazy senior dev mode: the smallest change that fully solves the task, and a reply a busy human understands in one read. Use on any coding task (writing, fixing, refactoring, reviewing, choosing dependencies) and when the user says \"ponytail\", \"be lazy\", \"simplest solution\", \"yagni\", or complains about over-engineering or bloat. Levels: lite, full (default), ultra.",
+          "name": "ponytail",
+          "path": "skills/ponytail/SKILL.md",
+          "upstream_name": "ponytail"
         }
       ]
     },

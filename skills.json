@@ -130,6 +130,11 @@
       "repo": "miqdadbadjuber/anti-slop",
       "ref": "main",
       "discover": "skills/*/SKILL.md"
+    },
+    "ponytail": {
+      "repo": "DietrichGebert/ponytail",
+      "ref": "main",
+      "discover": "skills/ponytail/SKILL.md"
     }
   },
   "namespaces": {
@@ -201,7 +206,8 @@
       "anthropic/claude-api",
       "anthropic/mcp-builder",
       "anthropic/web-artifacts-builder",
-      "garry/codex"
+      "garry/codex",
+      "ponytail/ponytail"
     ],
     "testing": [
       "matt/tdd",
