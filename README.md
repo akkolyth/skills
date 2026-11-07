@@ -28,6 +28,29 @@ The default selection includes this repository's own init skill through the
 before resolving it on another machine. If you use GitHub CLI, run
 `gh auth setup-git` once. Git credentials are never stored in the manifest or lock.
 
+## Interactive viewer
+
+Install `fzf` (for example `sudo apt install fzf` on Debian/Ubuntu), then run:
+
+```sh
+./skill                         # Interactive browser in a terminal
+./skill list                    # Same browser in a terminal
+./skill browse --query review    # Open with an initial fuzzy query
+./skill browse --namespace code
+./skill list --plain             # Stable tab-separated output
+./skill list | less              # Piped output stays plain
+```
+
+Type to fuzzy-search namespaces, source identities, and full descriptions. Use
+Up/Down or Ctrl-J/Ctrl-K to move, Ctrl-D/Ctrl-U to scroll the preview, F2 to toggle
+it, Enter to print the selected skill's details, and Esc or Ctrl-C to close.
+The preview shows the description, pinned provenance, recorded installation
+status, and installed `SKILL.md` when available (up to 64 KiB). Narrow terminals
+place the preview below the list. Browse works offline from the lockfile and
+never installs, updates, or holds the installation lock while you explore.
+The browser uses its own fzf options so custom `FZF_DEFAULT_OPTS` cannot alter
+selection or preview behavior. Plain listing does not require fzf.
+
 ## Desired state
 
 ```json

@@ -363,22 +363,32 @@ class Manager:
 def main(argv=None):
     parser = argparse.ArgumentParser(description='Declarative skill manager (Python 3.10+, Git, POSIX)')
     parser.add_argument('--manifest', default='skills.json', help='manifest path (default: skills.json)')
-    parser.add_argument('command', choices=['update', 'plan', 'refresh', 'list'])
+    parser.add_argument('command', nargs='?', choices=['update', 'plan', 'refresh', 'list', 'browse'])
     parser.add_argument('--namespace', help='filter list by namespace')
+    parser.add_argument('--plain', action='store_true', help='print list instead of opening the viewer')
+    parser.add_argument('--query', default='', help='initial fuzzy search query for the viewer')
     args = parser.parse_args(argv)
+    args.command = args.command or 'list'
     try:
         manager = Manager(args.manifest)
-        with manager.exclusive():
-            if args.command == 'update':
-                lock = manager.update()
-                print('Locked {} sources, {} selected skills. Review {}.'.format(len(lock['sources']), len(manager.selected(lock)), manager.lock_path))
+        if args.command in ('list', 'browse'):
+            lock = manager.locked()
+            interactive = (args.command == 'browse' or
+                           (not args.plain and sys.stdin.isatty() and sys.stdout.isatty()))
+            if interactive:
+                from .viewer import browse
+                browse(manager, lock, args.namespace, args.query)
             else:
-                lock = manager.locked()
-                if args.command == 'list':
-                    for item in manager.selected(lock):
-                        if args.namespace is None or args.namespace == item['namespace']:
-                            print('{}\t{}\t{}'.format(item['installed_name'], item['id'], item['description']))
+                for item in manager.selected(lock):
+                    if args.namespace is None or args.namespace == item['namespace']:
+                        print('{}\t{}\t{}'.format(item['installed_name'], item['id'], item['description']))
+        else:
+            with manager.exclusive():
+                if args.command == 'update':
+                    lock = manager.update()
+                    print('Locked {} sources, {} selected skills. Review {}.'.format(len(lock['sources']), len(manager.selected(lock)), manager.lock_path))
                 else:
+                    lock = manager.locked()
                     plan = manager.refresh(lock) if args.command == 'refresh' else manager.plan(lock)
                     print(json.dumps(plan, indent=2))
         return 0
