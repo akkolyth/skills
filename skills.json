@@ -46,6 +46,11 @@
       "repo": "garrytan/gstack",
       "ref": "main",
       "discover": "openclaw/skills/*/SKILL.md"
+    },
+    "matt": {
+      "repo": "mattpocock/skills",
+      "ref": "main",
+      "discover": "skills/**/SKILL.md"
     }
   },
   "namespaces": {
@@ -72,6 +77,9 @@
       "anthropic-marketing/content-creation",
       "garry/gstack-openclaw-office-hours",
       "garry/gstack-openclaw-ceo-review"
+    ],
+    "matt": [
+      "matt/*"
     ]
   }
 }

@@ -1,5 +1,5 @@
 {
-  "manifest": "cf0f87ad0581d44804b11d62400fb23317ed2447daad8dadc52a5a8e25102fb0",
+  "manifest": "5c6627f5c8795ad513a229f84e7c7f71f39f4b1075e3143626a1a89516814271",
   "sources": {
     "anthropic": {
       "commit": "2c5958ecac7cee2b583967a2c4981d0f4a75c579",
@@ -265,6 +265,246 @@
         }
       ]
     },
+    "matt": {
+      "commit": "4ae2317ddb22b046e26455e4f9c9b3aaaf62212d",
+      "repo": "https://github.com/mattpocock/skills.git",
+      "skills": [
+        {
+          "description": "Ask which skill or flow fits your situation. A router over the skills in this repo.",
+          "name": "ask-matt",
+          "path": "skills/engineering/ask-matt/SKILL.md",
+          "upstream_name": "ask-matt"
+        },
+        {
+          "description": "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\".",
+          "name": "code-review",
+          "path": "skills/engineering/code-review/SKILL.md",
+          "upstream_name": "code-review"
+        },
+        {
+          "description": "Shared vocabulary for designing deep modules. Use when the user wants to design or improve a module's interface, find deepening opportunities, decide where a seam goes, make code more testable or AI-navigable, or when another skill needs the deep-module vocabulary.",
+          "name": "codebase-design",
+          "path": "skills/engineering/codebase-design/SKILL.md",
+          "upstream_name": "codebase-design"
+        },
+        {
+          "description": "Diagnosis loop for hard bugs and performance regressions. Use when the user says \"diagnose\"/\"debug this\", or reports something broken/throwing/failing/slow.",
+          "name": "diagnosing-bugs",
+          "path": "skills/engineering/diagnosing-bugs/SKILL.md",
+          "upstream_name": "diagnosing-bugs"
+        },
+        {
+          "description": "Build and sharpen a project's domain model. Use when discussing codebase terminology, writing or editing a GLOSSARY.md, or recording or editing an ADR.",
+          "name": "domain-modeling",
+          "path": "skills/engineering/domain-modeling/SKILL.md",
+          "upstream_name": "domain-modeling"
+        },
+        {
+          "description": "A relentless interview to sharpen a plan or design, which also creates docs (ADR's and glossary) as we go.",
+          "name": "grill-with-docs",
+          "path": "skills/engineering/grill-with-docs/SKILL.md",
+          "upstream_name": "grill-with-docs"
+        },
+        {
+          "description": "Implement the result of /to-spec and /to-tickets in code.",
+          "name": "implement-spec",
+          "path": "skills/engineering/implement-spec/SKILL.md",
+          "upstream_name": "implement-spec"
+        },
+        {
+          "description": "Implement a piece of work based on a spec or set of tickets.",
+          "name": "implement",
+          "path": "skills/engineering/implement/SKILL.md",
+          "upstream_name": "implement"
+        },
+        {
+          "description": "Scan a codebase for deepening opportunities, present them as a visual HTML report, then grill through whichever one you pick.",
+          "name": "improve-codebase-architecture",
+          "path": "skills/engineering/improve-codebase-architecture/SKILL.md",
+          "upstream_name": "improve-codebase-architecture"
+        },
+        {
+          "description": "Use when writing a PR body.",
+          "name": "pr",
+          "path": "skills/engineering/pr/SKILL.md",
+          "upstream_name": "pr"
+        },
+        {
+          "description": "Build a throwaway prototype to answer a design question. Use when the user wants to sanity-check whether a state model or logic feels right, or explore what a UI should look like.",
+          "name": "prototype",
+          "path": "skills/engineering/prototype/SKILL.md",
+          "upstream_name": "prototype"
+        },
+        {
+          "description": "Investigate a question against high-trust primary sources and capture the findings as a Markdown file in the repo. Use when the user wants a topic researched, docs or API facts gathered, or reading legwork delegated to a background agent.",
+          "name": "research",
+          "path": "skills/engineering/research/SKILL.md",
+          "upstream_name": "research"
+        },
+        {
+          "description": "Conduct a retrospective on a coding session.",
+          "name": "retro",
+          "path": "skills/engineering/retro/SKILL.md",
+          "upstream_name": "retro"
+        },
+        {
+          "description": "Configure this repo for the engineering skills: set up its issue tracker, triage label vocabulary, and domain doc layout. Run once before first use of the other engineering skills.",
+          "name": "setup-matt-pocock-skills",
+          "path": "skills/engineering/setup-matt-pocock-skills/SKILL.md",
+          "upstream_name": "setup-matt-pocock-skills"
+        },
+        {
+          "description": "Test-driven development. Use when the user wants to build features or fix bugs test-first, mentions \"red-green-refactor\", or wants integration tests.",
+          "name": "tdd",
+          "path": "skills/engineering/tdd/SKILL.md",
+          "upstream_name": "tdd"
+        },
+        {
+          "description": "Turn the current conversation into a spec and publish it to the project issue tracker: no interview, just synthesis of what you've already discussed.",
+          "name": "to-spec",
+          "path": "skills/engineering/to-spec/SKILL.md",
+          "upstream_name": "to-spec"
+        },
+        {
+          "description": "Break a plan, spec, or the current conversation into a set of tracer-bullet tickets, each declaring its blocking edges, published to the configured tracker (edges as text in one file per ticket locally, or native blocking links on a real tracker).",
+          "name": "to-tickets",
+          "path": "skills/engineering/to-tickets/SKILL.md",
+          "upstream_name": "to-tickets"
+        },
+        {
+          "description": "Move issues and external PRs through a state machine of triage roles, categorise, verify, grill if needed, and write agent-ready briefs.",
+          "name": "triage",
+          "path": "skills/engineering/triage/SKILL.md",
+          "upstream_name": "triage"
+        },
+        {
+          "description": "Plan a huge chunk of work (more than one agent session can hold) as a shared map of decision tickets on your issue tracker, and resolve them one at a time until the way to the destination is clear.",
+          "name": "wayfinder",
+          "path": "skills/engineering/wayfinder/SKILL.md",
+          "upstream_name": "wayfinder"
+        },
+        {
+          "description": "Generate an interactive bash wizard that walks a human through steps only they can perform. Use when provisioning infrastructure, setting up credentials or CI secrets, walking an unfamiliar third-party dashboard, or running a one-off migration or cutover. Don't invoke this for steps the agent can perform itself.",
+          "name": "wizard",
+          "path": "skills/engineering/wizard/SKILL.md",
+          "upstream_name": "wizard"
+        },
+        {
+          "description": "Pursue a long-running goal in a single session by co-ordinating subagents.",
+          "name": "chief-of-staff",
+          "path": "skills/in-progress/chief-of-staff/SKILL.md",
+          "upstream_name": "chief-of-staff"
+        },
+        {
+          "description": "Hand the current conversation off to a fresh background agent that picks up the work immediately.",
+          "name": "claude-handoff",
+          "path": "skills/in-progress/claude-handoff/SKILL.md",
+          "upstream_name": "claude-handoff"
+        },
+        {
+          "description": "Grill me about specs for the workflows I want to build, within this workspace.",
+          "name": "loop-me",
+          "path": "skills/in-progress/loop-me/SKILL.md",
+          "upstream_name": "loop-me"
+        },
+        {
+          "description": "Wire dependency-cruiser into a TypeScript repo so each package is a deep module, with implementation hidden in subfolders and reachable only through its entry-point files. User-invoked.",
+          "name": "setup-ts-deep-modules",
+          "path": "skills/in-progress/setup-ts-deep-modules/SKILL.md",
+          "upstream_name": "setup-ts-deep-modules"
+        },
+        {
+          "description": "Shared language for designing a software factory: the tasks it runs and the services it plugs into.",
+          "name": "software-factory",
+          "path": "skills/in-progress/software-factory/SKILL.md",
+          "upstream_name": "software-factory"
+        },
+        {
+          "description": "Writing, exploit; assemble raw material into a journey of beats, grounding each term before a beat leans on it.",
+          "name": "writing-beats",
+          "path": "skills/in-progress/writing-beats/SKILL.md",
+          "upstream_name": "writing-beats"
+        },
+        {
+          "description": "Writing, explore: mine raw fragments, no structure yet.",
+          "name": "writing-fragments",
+          "path": "skills/in-progress/writing-fragments/SKILL.md",
+          "upstream_name": "writing-fragments"
+        },
+        {
+          "description": "Writing, exploit: shape raw material into an article, paragraph by paragraph.",
+          "name": "writing-shape",
+          "path": "skills/in-progress/writing-shape/SKILL.md",
+          "upstream_name": "writing-shape"
+        },
+        {
+          "description": "Set up Claude Code hooks to block dangerous git commands (push, reset --hard, clean, branch -D, etc.) before they execute. Use when user wants to prevent destructive git operations, add git safety hooks, or block git push/reset in Claude Code.",
+          "name": "git-guardrails-claude-code",
+          "path": "skills/misc/git-guardrails-claude-code/SKILL.md",
+          "upstream_name": "git-guardrails-claude-code"
+        },
+        {
+          "description": "Migrate test files from `as` type assertions to @total-typescript/shoehorn. Use when user mentions shoehorn, wants to replace `as` in tests, or needs partial test data.",
+          "name": "migrate-to-shoehorn",
+          "path": "skills/misc/migrate-to-shoehorn/SKILL.md",
+          "upstream_name": "migrate-to-shoehorn"
+        },
+        {
+          "description": "Create exercise directory structures with sections, problems, solutions, and explainers that pass linting. Use when user wants to scaffold exercises, create exercise stubs, or set up a new course section.",
+          "name": "scaffold-exercises",
+          "path": "skills/misc/scaffold-exercises/SKILL.md",
+          "upstream_name": "scaffold-exercises"
+        },
+        {
+          "description": "Set up Husky pre-commit hooks with lint-staged (Prettier), type checking, and tests in the current repo. Use when user wants to add pre-commit hooks, set up Husky, configure lint-staged, or add commit-time formatting/typechecking/testing.",
+          "name": "setup-pre-commit",
+          "path": "skills/misc/setup-pre-commit/SKILL.md",
+          "upstream_name": "setup-pre-commit"
+        },
+        {
+          "description": "A relentless interview to sharpen a plan or design.",
+          "name": "grill-me",
+          "path": "skills/productivity/grill-me/SKILL.md",
+          "upstream_name": "grill-me"
+        },
+        {
+          "description": "Grill the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test their thinking, or uses any 'grill' trigger phrases.",
+          "name": "grilling",
+          "path": "skills/productivity/grilling/SKILL.md",
+          "upstream_name": "grilling"
+        },
+        {
+          "description": "Compact the current conversation into a handoff document for another agent to pick up.",
+          "name": "handoff",
+          "path": "skills/productivity/handoff/SKILL.md",
+          "upstream_name": "handoff"
+        },
+        {
+          "description": "Teach the user a new skill or concept, within this workspace.",
+          "name": "teach",
+          "path": "skills/productivity/teach/SKILL.md",
+          "upstream_name": "teach"
+        },
+        {
+          "description": "Turn a decision you can't fully answer into a questionnaire for someone else to fill in.",
+          "name": "to-questionnaire",
+          "path": "skills/productivity/to-questionnaire/SKILL.md",
+          "upstream_name": "to-questionnaire"
+        },
+        {
+          "description": "Stop. That last message did not land: re-pitch it.",
+          "name": "wait-what",
+          "path": "skills/productivity/wait-what/SKILL.md",
+          "upstream_name": "wait-what"
+        },
+        {
+          "description": "Writing documents for agents. Use when creating or editing skills, or modifying AGENTS.md or CLAUDE.md.",
+          "name": "writing-for-agents",
+          "path": "skills/productivity/writing-for-agents/SKILL.md",
+          "upstream_name": "writing-for-agents"
+        }
+      ]
+    },
     "obra": {
       "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
       "repo": "https://github.com/obra/superpowers.git",
@@ -278,7 +518,7 @@
       ]
     },
     "personal": {
-      "commit": "3d98678fc523cff31f595d48b5296bd8ba6a970f",
+      "commit": "f4fa46b79b722d5df345ce063baf7fa4041eda61",
       "repo": "https://github.com/akkolyth/skills.git",
       "skills": [
         {

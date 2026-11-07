@@ -91,6 +91,18 @@ class ReconciliationTests(unittest.TestCase):
         self.assertEqual(git(repo, 'rev-list', '--count', lock['sources']['test']['commit']), '1')
         self.assertTrue((self.manager.target / 'code-test-beta/SKILL.md').exists())
 
+    def test_namespaced_sibling_links_resolve_without_rewriting_ancestor_links(self):
+        self.skill('beta')
+        path = self.upstream / 'skills/alpha/SKILL.md'
+        path.write_text(path.read_text() + '\nRead [beta](../beta/SKILL.md).\nKeep ../../beta/file.md.\n')
+        self.commit()
+        self.activate()
+        folder = self.manager.target / 'code-test-alpha'
+        text = (folder / 'SKILL.md').read_text()
+        self.assertIn('../code-test-beta/SKILL.md', text)
+        self.assertTrue((folder / '../code-test-beta/SKILL.md').is_file())
+        self.assertIn('../../beta/file.md', text)
+
     def test_empty_desired_state_removes_all(self):
         self.activate()
         self.config['namespaces'] = {}

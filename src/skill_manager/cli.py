@@ -120,6 +120,13 @@ def rename_skill(text, name):
     return re.sub(r'^name:.*$', 'name: ' + name, text, count=1, flags=re.MULTILINE)
 
 
+def rewrite_sibling_links(text, names):
+    if not names:
+        return text
+    pattern = r'(?<![./])\.\./(' + '|'.join(re.escape(name) for name in names) + r')(?=/)'
+    return re.sub(pattern, lambda match: '../' + names[match.group(1)], text)
+
+
 class Manager:
     def __init__(self, manifest):
         self.path = Path(manifest).absolute()
@@ -314,6 +321,8 @@ class Manager:
         try:
             installed = []
             for skill in skills:
+                siblings = {s['upstream_name']: s['installed_name'] for s in skills
+                            if s['source'] == skill['source'] and s['namespace'] == skill['namespace']}
                 repo, tree = snapshots[skill['source']]
                 prefix = str(PurePosixPath(skill['path']).parent)
                 prefix = '' if prefix == '.' else prefix + '/'
@@ -330,6 +339,8 @@ class Manager:
                     data = self.blob(repo, oid)
                     if relative == 'SKILL.md':
                         data = rename_skill(data.decode('utf-8'), skill['installed_name']).encode()
+                    if '/' not in relative and relative.lower().endswith('.md'):
+                        data = rewrite_sibling_links(data.decode('utf-8'), siblings).encode()
                     target.write_bytes(data)
                     target.chmod(0o755 if mode == '100755' else 0o644)
                 # Keep upstream root license alongside nested skills.

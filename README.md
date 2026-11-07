@@ -95,6 +95,23 @@ skills. The initial selection deliberately excludes workflows whose
 manager currently installs each skill folder independently. Connector accounts,
 plugin commands, and MCP configuration are not installed by copying a skill.
 
+### Matt Pocock collection
+
+The `matt` namespace selects every skill discovered under
+[`mattpocock/skills`](https://github.com/mattpocock/skills), using one
+`skills/**/SKILL.md` source glob and the selector `matt/*`. The pinned collection
+currently contains 39 skills: 20 engineering, 7 productivity, 4 miscellaneous,
+and 8 from the upstream `in-progress` directory. The experimental skills are
+included deliberately; this is the complete collection rather than a reviewed
+curation. New matching skills are discovered by the next `update`.
+
+Use `./skill --namespace matt` or `./skill tree --namespace matt` to browse it.
+Bundled resources and scripts are installed, but no setup script or skill runs
+during import. Direct sibling links in root Markdown files, such as
+`chief-of-staff`'s `../retro/SKILL.md`, are rewritten to the selected namespaced
+folders. Upstream slash-command names, plugin metadata, and external dependencies
+still follow upstream conventions; separate agent plugins are not installed.
+
 ### Manifest format
 
 ```json
@@ -135,8 +152,12 @@ Installed names are `namespace-source-skill`, for example
 fail rather than silently collide. Other frontmatter, resources, and scripts are
 preserved; repository-root license/notice files accompany nested skills.
 
-**Naming limitation:** prose, tool metadata, and cross-skill references inside
-upstream skills are not rewritten. Skills depending on their original invocation
+Direct `../skill-name/` links in root Markdown files are rewritten for selected
+siblings from the same source and namespace. Ancestor paths and nested resource
+files remain unchanged.
+
+**Naming limitation:** slash commands, tool metadata, and other cross-skill
+references are not rewritten. Skills depending on their original invocation
 name or unselected sibling skills may need adaptation. The manager installs data;
 it does not guarantee that every upstream workflow is compatible with your agent.
 
