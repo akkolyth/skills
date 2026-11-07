@@ -161,7 +161,7 @@ def browse(manager, lock, namespace=None, query=''):
                 ordered = rows[offset:] + rows[:offset]
                 allowed = set(range(len(skills)))
             else:
-                mode = ['--with-nth=2', '--disabled', '--no-sort', '--prompt=Skills > ', '--query=',
+                mode = ['--with-nth=2', '--disabled', '--no-sort', '--prompt=skills > ', '--query=',
                         '--expect=enter,/',
                         '--header=/ search | Up/Down or j/k move | Enter expand/details | Esc quit | F2 preview']
                 bindings += ',change:clear-query,j:down,k:up'
