@@ -926,9 +926,15 @@
       ]
     },
     "personal": {
-      "commit": "c02e8084f07ae350b1d31e03a9ecd52e20a9575b",
+      "commit": "ad295e1d7ad47db572191f47762bfd96ee4f9f82",
       "repo": "https://github.com/akkolyth/skills.git",
       "skills": [
+        {
+          "description": "Compact personal defaults for coding, Python, writing, and commits. Use as the general entry workflow; load specialized installed skills only when the task needs their detail.",
+          "name": "general-core",
+          "path": "skills/general-core/SKILL.md",
+          "upstream_name": "general-core"
+        },
         {
           "description": "Inspect a project's instructions and the installed skill catalog to choose relevant skills when the user asks to initialize a skill-assisted workflow or find which installed skills fit a task.",
           "name": "general-init",

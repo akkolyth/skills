@@ -123,7 +123,7 @@ skills from different publishers appear together under `writing`.
 | `security` | Audit security and apply safeguards to agent editing sessions. |
 | `deployment` | Deploy changes and monitor a release after deployment. |
 
-All 154 selected skills are assigned once. Source names such as `matt` remain
+All 155 selected skills are assigned once. Source names such as `matt` remain
 stable provenance IDs, not browsing categories.
 
 ### Compact core workflow
