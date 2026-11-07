@@ -401,6 +401,8 @@ def main(argv=None):
     parser.add_argument('--namespace', help='filter list by namespace')
     parser.add_argument('--plain', action='store_true', help='print list instead of opening the viewer')
     parser.add_argument('--query', default='', help='initial fuzzy search query for the viewer')
+    parser.add_argument('--group-by', choices=['use-case', 'provider'], default='use-case',
+                        help='tree grouping (default: use-case)')
     args = parser.parse_args(argv)
     args.command = args.command or 'list'
     try:
@@ -409,13 +411,13 @@ def main(argv=None):
             lock = manager.locked()
             if args.command == 'tree':
                 from .viewer import render_tree
-                print(render_tree(manager, lock, args.namespace))
+                print(render_tree(manager, lock, args.namespace, args.group_by))
                 return 0
             interactive = (args.command == 'browse' or
                            (not args.plain and sys.stdin.isatty() and sys.stdout.isatty()))
             if interactive:
                 from .viewer import browse
-                browse(manager, lock, args.namespace, args.query)
+                browse(manager, lock, args.namespace, args.query, args.group_by)
             else:
                 for item in manager.selected(lock):
                     if args.namespace is None or args.namespace == item['namespace']:

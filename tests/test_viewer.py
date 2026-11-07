@@ -99,7 +99,7 @@ class ViewerTests(unittest.TestCase):
         self.assertIn('code-test-beta', output.getvalue())
         self.assertIn('--disabled', commands[0][0])
         self.assertIn('change:clear-query,j:down,k:up', commands[0][0][-1])
-        self.assertIn('--expect=enter,/', commands[0][0])
+        self.assertIn('--expect=enter,/,tab', commands[0][0])
         self.assertNotIn('--disabled', commands[1][0])
         self.assertIn('--expect=enter,esc', commands[1][0])
         self.assertTrue(commands[1][1].startswith('1\t'))
@@ -158,6 +158,59 @@ class ViewerTests(unittest.TestCase):
         self.assertEqual(calls[2][1].count('\n'), 1)
         self.assertTrue(calls[2][1].startswith('0\tcode\ttest/alpha'))
         self.assertIn('code-test-alpha', output.getvalue())
+
+    def test_provider_groups_multiple_repositories_and_keeps_use_cases(self):
+        self.source['repo'] = 'https://github.com/anthropics/skills.git'
+        self.lock['sources']['other'] = dict(self.source, repo='https://github.com/anthropics/knowledge-work-plugins.git')
+        self.skills.append(dict(self.skills[0], name='beta', source='other', id='other/beta',
+                                namespace='writing', installed_name='writing-other-beta'))
+        nodes, roots = tree_nodes(self.skills, self.lock, 'provider')
+        self.assertEqual(len(roots), 1)
+        self.assertEqual(nodes[roots[0]]['kind'], 'provider')
+        self.assertEqual(nodes[roots[0]]['label'], 'anthropics')
+        self.assertEqual(nodes[roots[0]]['count'], 2)
+        self.assertEqual(len(nodes[roots[0]]['children']), 2)
+        output = render_tree(self.manager, self.lock, group_by='provider')
+        self.assertIn('anthropics/skills', output)
+        self.assertIn('anthropics/knowledge-work-plugins', output)
+        self.assertIn('writing (1)', output)
+        filtered = render_tree(self.manager, self.lock, 'writing', 'provider')
+        self.assertIn('beta [other]', filtered)
+        self.assertNotIn('alpha [test]', filtered)
+        self.assertNotIn('anthropics/skills', filtered)
+
+    def test_tab_switches_modes_and_retains_collapsed_branches_after_search(self):
+        calls = []
+        replies = iter([(0, 'enter\n1\tcode\n'), (0, 'tab\n1\tcode\n'),
+                        (0, 'tab\n1\texample\n'), (0, '/\n1\tcode\n'),
+                        (1, 'esc\n'), (130, '')])
+
+        def run(command, **kwargs):
+            calls.append((command, kwargs['input']))
+            code, output = next(replies)
+            return subprocess.CompletedProcess(command, code, output)
+
+        with patch('sys.stdin', Terminal()), patch('sys.stdout', Terminal()), \
+                patch('skill_manager.viewer.shutil.which', return_value='/usr/bin/fzf'), \
+                patch('skill_manager.viewer.subprocess.run', side_effect=run):
+            browse(self.manager, self.lock)
+        self.assertIn('Use case | Tab provider', ' '.join(calls[0][0]))
+        self.assertIn('Provider | Tab use case', ' '.join(calls[2][0]))
+        self.assertEqual(calls[2][1].count('\n'), 4)
+        self.assertEqual(calls[3][1].count('\n'), 1)
+        self.assertIn('▸ code', calls[3][1])
+        self.assertEqual(calls[4][1].count('\n'), 1)
+        self.assertTrue(calls[4][1].startswith('0\tcode\ttest/alpha'))
+        self.assertIn('▸ code', calls[5][1])
+
+    def test_provider_mode_can_be_selected_initially(self):
+        with patch('sys.stdin', Terminal()), patch('sys.stdout', Terminal()), \
+                patch('skill_manager.viewer.shutil.which', return_value='/usr/bin/fzf'), \
+                patch('skill_manager.viewer.subprocess.run',
+                      return_value=subprocess.CompletedProcess([], 130, '')) as run:
+            browse(self.manager, self.lock, group_by='provider')
+        self.assertIn('Provider | Tab use case', ' '.join(run.call_args.args[0]))
+        self.assertIn('▾ example (1)', run.call_args.kwargs['input'])
 
     def test_missing_fzf_and_nonterminal_are_actionable(self):
         with patch('sys.stdin', io.StringIO()), self.assertRaisesRegex(ValueError, '--plain'):

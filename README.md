@@ -55,13 +55,27 @@ selection or preview behavior. Plain listing does not require fzf.
 
 ## Tree view
 
-`./skill tree` prints namespace → repository → skill, including the `business`
-category. Use `./skill tree --namespace business` to narrow it down. Multiple
-source aliases from the same repository share one repository branch; leaf labels
-retain their source aliases so similarly named skills stay distinguishable.
+Two tree modes show the same selected skills:
 
-The interactive browser opens as an expanded tree. Enter on a namespace or
-repository collapses or expands that branch; Enter on a skill shows its details.
+- **Use case** (default): namespace → repository → skill.
+- **Provider**: publisher → repository → namespace → skill. GitHub publishers
+  are repository owners, such as `anthropics` or `mattpocock`. For other Git
+  hosts and local repositories, the repository label is the provider fallback.
+
+```sh
+./skill tree --group-by use-case
+./skill tree --group-by provider
+./skill --group-by provider
+./skill tree --group-by provider --namespace business
+```
+
+Namespace filtering works in both modes. Multiple source aliases from the same
+repository share one repository branch; leaf labels retain their source aliases
+so similarly named skills stay distinguishable.
+
+The interactive browser opens as an expanded tree. Press **Tab** while navigating
+to switch between use case and provider modes. Each mode retains its own collapsed
+branches. Enter on a group collapses or expands it; Enter on a skill shows details.
 Press `/` to search skills by namespace, repository, source identity, or full
 description. Search results are flat; Esc returns to the tree and retains collapsed
 branches. Navigation restarts at the top when the tree changes.
