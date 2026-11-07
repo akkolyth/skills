@@ -126,6 +126,20 @@ skills from different publishers appear together under `writing`.
 All 154 selected skills are assigned once. Source names such as `matt` remain
 stable provenance IDs, not browsing categories.
 
+### Compact core workflow
+
+Start ordinary coding and writing tasks with `general-personal-general-core`.
+Its compact defaults route to Ponytail, Google Python style, GitHub's commit
+workflow, Anthropic doc coauthoring, and clear writing only when needed. Keep
+`general-personal-general-init` for discovering workflows outside that set.
+This keeps the entry context small instead of loading five complete skills.
+
+The core overrides upstream defaults: no forced 80-column wrapping; lowercase
+Conventional Commit subjects without bodies; no automatic AI attribution in PR
+descriptions or commit trailers. Current user instructions and mandatory project
+rules take precedence. Installing the core makes it discoverable; it does not
+add an automatic session hook or change another project's instructions.
+
 ### Anti-slop collection
 
 The six skills from [anti-slop](https://github.com/miqdadbadjuber/anti-slop)
