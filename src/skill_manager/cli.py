@@ -137,7 +137,7 @@ class Manager:
         c = self.config
         if not isinstance(c, dict) or c.get('version') != 1:
             raise Error('Manifest version must be 1')
-        if set(c) - {'version', 'sources', 'namespaces', 'target', 'fallbacks'}:
+        if set(c) - {'version', 'sources', 'namespaces', 'target', 'fallbacks', 'namespace_shortcuts'}:
             raise Error('Unknown manifest field')
         if not isinstance(c.get('sources'), dict) or not isinstance(c.get('namespaces'), dict):
             raise Error('sources and namespaces must be objects')
@@ -173,6 +173,18 @@ class Manager:
             if source not in c['sources']:
                 raise Error('Unknown fallback source: ' + source)
             slug(namespace)
+        self.namespace_shortcuts = c.get('namespace_shortcuts', {})
+        if not isinstance(self.namespace_shortcuts, dict):
+            raise Error('namespace_shortcuts must map namespaces to shortcuts')
+        namespaces = set(c['namespaces']) | set(c.get('fallbacks', {}).values())
+        self.shortcut_namespaces = {}
+        for namespace, shortcut in self.namespace_shortcuts.items():
+            if namespace not in namespaces:
+                raise Error('Unknown namespace for shortcut: ' + namespace)
+            slug(shortcut)
+            if shortcut in namespaces or shortcut in self.shortcut_namespaces:
+                raise Error('Namespace shortcut collision: ' + shortcut)
+            self.shortcut_namespaces[shortcut] = namespace
 
     @contextlib.contextmanager
     def exclusive(self):
@@ -264,7 +276,8 @@ class Manager:
                 assignments.append((namespace, identity))
         for namespace, identity in sorted(assignments):
             source, skill = ids[identity]
-            name = namespace + '-' + source + '-' + skill['name']
+            prefix = self.namespace_shortcuts.get(namespace, namespace)
+            name = f"{prefix}-{source}-{skill['name']}"
             if len(name) > 64:
                 raise Error('Installed name exceeds 64 characters: ' + name)
             if name in names:
@@ -338,6 +351,14 @@ class Manager:
     def refresh(self, lock, rebuild_runtimes=False):
         plan = self.plan(lock)
         skills = self.selected(lock)
+        # Pinned documents may link to a skill by its unabbreviated installed name.
+        full_names = {}
+        installed_names = {skill['installed_name'] for skill in skills}
+        for skill in skills:
+            full_name = f"{skill['namespace']}-{skill['source']}-{skill['name']}"
+            if full_name not in installed_names:
+                full_names.setdefault(full_name, []).append(skill['installed_name'])
+        renamed_links = {name: targets[0] for name, targets in full_names.items() if len(targets) == 1}
         snapshots = {}
         for name, info in lock['sources'].items():
             repo = self.repository(self.config['sources'][name])
@@ -376,7 +397,7 @@ class Manager:
                 for sibling in skills:
                     if sibling['source'] == skill['source']:
                         peers.setdefault(sibling['upstream_name'], []).append(sibling)
-                siblings = {}
+                siblings = renamed_links.copy()
                 for name, options in peers.items():
                     local = [s for s in options if s['namespace'] == skill['namespace']]
                     candidates = local or options
@@ -452,7 +473,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description='Declarative skill manager (Python 3.10+, Git, POSIX)')
     parser.add_argument('--manifest', default='skills.json', help='manifest path (default: skills.json)')
     parser.add_argument('command', nargs='?', choices=['update', 'plan', 'refresh', 'list', 'browse', 'tree', 'runtime'])
-    parser.add_argument('--namespace', help='filter list by namespace')
+    parser.add_argument('-n', '--namespace', help='filter by namespace or its shortcut')
     parser.add_argument('--plain', action='store_true', help='print list instead of opening the viewer')
     parser.add_argument('--query', default='', help='initial fuzzy search query for the viewer')
     parser.add_argument('--group-by', choices=['use-case', 'provider'], default='use-case',
@@ -487,18 +508,19 @@ def main(argv=None):
             return result.returncode
         if args.command in ('list', 'browse', 'tree'):
             lock = manager.locked()
+            namespace = manager.shortcut_namespaces.get(args.namespace, args.namespace)
             if args.command == 'tree':
                 from .viewer import render_tree
-                print(render_tree(manager, lock, args.namespace, args.group_by))
+                print(render_tree(manager, lock, namespace, args.group_by))
                 return 0
             interactive = (args.command == 'browse' or
                            (not args.plain and sys.stdin.isatty() and sys.stdout.isatty()))
             if interactive:
                 from .viewer import browse
-                browse(manager, lock, args.namespace, args.query, args.group_by)
+                browse(manager, lock, namespace, args.query, args.group_by)
             else:
                 for item in manager.selected(lock):
-                    if args.namespace is None or args.namespace == item['namespace']:
+                    if namespace is None or namespace == item['namespace']:
                         print('{}\t{}\t{}'.format(item['installed_name'], item['id'], item['description']))
         else:
             with manager.exclusive():

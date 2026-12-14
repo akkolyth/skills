@@ -138,7 +138,8 @@ def snapshot(manager, lock, namespace):
         previews.append(detail(skill, lock['sources'][skill['source']], active, target))
         rows.append('\t'.join([str(index), clean(skill['namespace']), clean(skill['id']),
                                clean(skill['description']),
-                               repository_label(lock['sources'][skill['source']]['repo'])]))
+                               repository_label(lock['sources'][skill['source']]['repo']),
+                               clean(skill['installed_name'])]))
     trees = {mode: tree_nodes(skills, lock, mode) for mode in ('use-case', 'provider')}
     return skills, rows, previews, trees
 

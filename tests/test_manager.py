@@ -117,6 +117,49 @@ class ReconciliationTests(unittest.TestCase):
         self.manager.refresh(lock)
         self.assertTrue((self.manager.target / 'general-test-beta/SKILL.md').exists())
 
+    def test_namespace_shortcut_renames_installation_and_filters_by_either_name(self):
+        self.skill('beta')
+        path = self.upstream / 'skills/alpha/SKILL.md'
+        path.write_text(path.read_text() + '\nRead ../general-test-beta/SKILL.md and ../beta/SKILL.md.\n')
+        self.commit()
+        self.config['namespaces'] = {'code': ['test/alpha']}
+        self.config['fallbacks'] = {'test': 'general'}
+        self.save()
+        self.activate()
+        self.config['namespace_shortcuts'] = {'general': 'ge'}
+        self.save()
+        lock = self.manager.update()
+        plan = self.manager.refresh(lock)
+        self.assertEqual(plan['remove'], ['general-test-beta'])
+        self.assertEqual(plan['add'], ['ge-test-beta'])
+
+        target = self.manager.target
+        self.assertEqual(metadata((target / 'ge-test-beta/SKILL.md').read_text())['name'], 'ge-test-beta')
+        self.assertIn('Read ../ge-test-beta/SKILL.md and ../ge-test-beta/SKILL.md.',
+                      (target / 'code-test-alpha/SKILL.md').read_text())
+        beta = next(item for item in self.manager.selected(lock) if item['name'] == 'beta')
+        self.assertEqual((beta['namespace'], beta['id']), ('general', 'test/beta'))
+
+        cli = [sys.executable, str(Path(__file__).resolve().parents[1] / 'skill'),
+               '--manifest', str(self.manifest)]
+        for command in (['list', '--plain'], ['tree']):
+            full = subprocess.check_output(cli + command + ['--namespace', 'general'], text=True)
+            short = subprocess.check_output(cli + command + ['-n', 'ge'], text=True)
+            self.assertEqual(short, full)
+            self.assertIn('beta', short)
+            self.assertNotIn('alpha', short)
+
+    def test_namespace_shortcuts_reject_unknown_names_and_collisions(self):
+        self.config['namespaces']['review'] = ['test/*']
+        for shortcuts, error in (
+            ({'missing': 'mi'}, 'Unknown namespace'),
+            ({'code': 'review'}, 'shortcut collision'),
+            ({'code': 'co', 'review': 'co'}, 'shortcut collision'),
+        ):
+            with self.subTest(shortcuts=shortcuts), self.assertRaisesRegex(Error, error):
+                self.config['namespace_shortcuts'] = shortcuts
+                self.save()
+
     def test_reclassification_removes_old_names_and_preserves_cross_namespace_links(self):
         self.skill('beta')
         path = self.upstream / 'skills/alpha/SKILL.md'

@@ -147,6 +147,8 @@ class ViewerTests(unittest.TestCase):
         self.assertEqual(state.rows()[0][0], 0)
         state.edit_query('example/repo')
         self.assertEqual(state.rows()[0][0], 0)
+        state.edit_query('code-test-alpha')
+        self.assertEqual(state.rows()[0][0], 0)
         state.edit_query('not-found')
         self.assertEqual(state.rows(), [])
         state.leave_search()

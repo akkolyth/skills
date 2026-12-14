@@ -13,7 +13,7 @@ additional tools and explicitly declared preparation commands.
 ```sh
 ./skill update                 # Resolve upstream refs and write skills.lock
 ./skill list                   # Browse selected names, identities, descriptions
-./skill list --namespace writing
+./skill list -n wr              # Filter by writing (short or full namespace)
 ./skill plan                   # Preview additions, changes, and removals
 ./skill refresh                # Reconcile the entire selected set
 ```
@@ -47,7 +47,7 @@ The viewer uses a black background, subtle gray borders, a cyan prompt, and a
 yellow selection, with a monochrome fallback for terminals without color.
 
 Navigation is the default: use Up/Down, j/k, or Ctrl-J/Ctrl-K to move. Press `/`
-to enter fuzzy search across namespaces, source identities, and descriptions.
+to enter fuzzy search across namespaces, installed names, source identities, and descriptions.
 Esc clears search and returns to navigation; Esc in navigation or Ctrl-C closes
 the viewer. `--query` starts directly in search mode. Use Ctrl-D/Ctrl-U to scroll
 the preview and F2 to toggle it. Enter on a skill opens its installed `SKILL.md`
@@ -100,39 +100,43 @@ Namespaces describe what you want to do, independent of the skill's author.
 The tree keeps the repository below the namespace as provenance, so writing
 skills from different publishers appear together under `writing`.
 
-| Namespace | Use case |
-| --- | --- |
-| `writing` | Draft docs, articles, PR descriptions, marketing copy, and team communications; edit prose. |
-| `review` | Review code or interfaces and reflect on completed work. |
-| `git` | Stage related changes and create conventional Git commits with [GitHub’s git-commit skill](https://github.com/github/awesome-copilot/tree/main/skills/git-commit). |
-| `design` | Design interfaces and explore visual prototypes. |
-| `architecture` | Design module boundaries, component APIs, domain models, and software systems. |
-| `debugging` | Diagnose bugs and regressions. |
-| `planning` | Clarify requirements and turn ideas into specs, decisions, and tickets. |
-| `implementation` | Implement specs and optimize application code. |
-| `style` | Apply language-specific coding conventions and formatting guides. |
-| `testing` | Develop test-first and improve test fixtures. |
-| `setup` | Configure repositories, hooks, architecture tooling, and guided setup steps. |
-| `learning` | Learn concepts, clarify explanations, and create exercises. |
-| `research` | Investigate questions using primary sources. |
-| `coordination` | Coordinate agents, hand off work, and triage incoming issues. |
-| `business` | Validate demand and review product strategy and scope. |
-| `general` | Select a workflow or route a task; retain newly discovered skills awaiting categorization. |
-| `documents` | Create, edit, and convert Word, PDF, presentation, and spreadsheet files. |
-| `browser` | Drive browser sessions, inspect pages, and extract web content. |
-| `security` | Audit security and apply safeguards to agent editing sessions. |
-| `deployment` | Deploy changes and monitor a release after deployment. |
+| Namespace | Shortcut | Use case |
+| --- | --- | --- |
+| `writing` | `wr` | Draft docs, articles, PR descriptions, marketing copy, and team communications; edit prose. |
+| `review` | `rv` | Review code or interfaces and reflect on completed work. |
+| `git` | `gi` | Stage related changes and create conventional Git commits with [GitHub’s git-commit skill](https://github.com/github/awesome-copilot/tree/main/skills/git-commit). |
+| `design` | `de` | Design interfaces and explore visual prototypes. |
+| `architecture` | `ar` | Design module boundaries, component APIs, domain models, and software systems. |
+| `debugging` | `db` | Diagnose bugs and regressions. |
+| `planning` | `pl` | Clarify requirements and turn ideas into specs, decisions, and tickets. |
+| `implementation` | `im` | Implement specs and optimize application code. |
+| `style` | `st` | Apply language-specific coding conventions and formatting guides. |
+| `testing` | `te` | Develop test-first and improve test fixtures. |
+| `setup` | `su` | Configure repositories, hooks, architecture tooling, and guided setup steps. |
+| `learning` | `le` | Learn concepts, clarify explanations, and create exercises. |
+| `research` | `rs` | Investigate questions using primary sources. |
+| `coordination` | `co` | Coordinate agents, hand off work, and triage incoming issues. |
+| `business` | `bu` | Validate demand and review product strategy and scope. |
+| `general` | `ge` | Select a workflow or route a task; retain newly discovered skills awaiting categorization. |
+| `documents` | `do` | Create, edit, and convert Word, PDF, presentation, and spreadsheet files. |
+| `browser` | `br` | Drive browser sessions, inspect pages, and extract web content. |
+| `security` | `se` | Audit security and apply safeguards to agent editing sessions. |
+| `deployment` | `dp` | Deploy changes and monitor a release after deployment. |
+
+Use either column with `-n` / `--namespace`, for example `./skill tree -n ge`.
+Shortcuts also become installed skill prefixes. In OpenCode, mention
+`@ge-personal-general-core` to load the general core skill.
 
 All 155 selected skills are assigned once. Source names such as `matt` remain
 stable provenance IDs, not browsing categories.
 
 ### Compact core workflow
 
-Start ordinary coding and writing tasks with `general-personal-general-core`.
+Start ordinary coding and writing tasks with `ge-personal-general-core`.
 Its compact defaults route to Ponytail, Google Python style, GitHub's commit
 workflow, Matt's PR writing, Anthropic doc coauthoring, clear writing, and the
 humanizer only when needed. Keep
-`general-personal-general-init` for discovering workflows outside that set.
+`ge-personal-general-init` for discovering workflows outside that set.
 This keeps the entry context small instead of loading five complete skills.
 
 The core overrides upstream defaults: no forced 80-column wrapping; lowercase
@@ -150,12 +154,12 @@ include a shared core in `general`, comment hygiene in `review`, prose editing
 in `writing`, and visual, responsive-layout, and accessibility guidance in
 `design`. Each supplement requires the core. When upstream instructions say
 to read `antislop.md`, read
-`.agents/skills/general-antislop-antislop/SKILL.md` from this checkout; upstream
+`.agents/skills/ge-antislop-antislop/SKILL.md` from this checkout; upstream
 skill contents retain their original filenames and wording.
 
 The accessibility skill includes its contrast checker and reference documents.
 Run the checker with
-`python3 .agents/skills/design-antislop-antislop-human/contrast-check.py` followed
+`python3 .agents/skills/de-antislop-antislop-human/contrast-check.py` followed
 by foreground and background hex colors. This installation does not register
 the optional MCP server or install agent hooks. Update or remove these skills
 through this manager's manifest and lockfile, rather than the upstream installer.
@@ -230,6 +234,9 @@ upstream conventions; separate agent plugins are not installed.
   },
   "namespaces": {
     "code": ["vercel/*"]
+  },
+  "namespace_shortcuts": {
+    "code": "co"
   }
 }
 ```
@@ -252,17 +259,22 @@ namespace for skills from that source which match no explicit namespace selector
 Explicit matches take precedence, so a fallback does not duplicate a categorized
 skill. Remove a source's fallback if you want only its explicitly selected skills.
 
-Installed names are `namespace-source-skill`, for example
-`implementation-vercel-react-best-practices`. Both the installed folder and frontmatter
-`name` use that name. Names exceeding 64 characters and ambiguous concatenations
-fail rather than silently collide. Other frontmatter, resources, and scripts are
-preserved; repository-root license/notice files accompany nested skills.
+Optional `namespace_shortcuts` maps full namespace names to unique identifiers
+that cannot also be full namespace names. Installed names are
+`prefix-source-skill`, where the prefix is the configured shortcut or the full
+namespace. For example, `implementation` uses `im-vercel-react-best-practices`.
+Both the installed folder and frontmatter `name` use that ID. Changing a shortcut
+replaces the corresponding installed IDs on refresh. Names exceeding 64
+characters and ambiguous concatenations fail rather than silently collide.
+Other frontmatter, resources, and scripts are preserved; repository-root
+license/notice files accompany nested skills.
 
 Direct `../skill-name/` links in root Markdown files are rewritten for selected
 siblings from the same source. A sibling in the same namespace takes precedence;
 otherwise a uniquely selected sibling in another namespace is used. Ambiguous
-cross-namespace references need explicit adaptation. Ancestor paths and nested
-resource files remain unchanged.
+cross-namespace references need explicit adaptation. Direct links using an
+unabbreviated installed ID are also rewritten when the target is unambiguous.
+Ancestor paths and nested resource files remain unchanged.
 
 **Naming limitation:** slash commands, tool metadata, and other cross-skill
 references are not rewritten. Skills depending on their original invocation
@@ -380,7 +392,7 @@ active installation's generated `catalog.json` and loads only skills relevant to
 the task. It does not install skills or bypass project instructions.
 
 The included manifest selects it through `"general": ["personal/*"]`, and its
-installed name is `general-personal-general-init`. It follows the same
+installed name is `ge-personal-general-init`. It follows the same
 desired-state rules as every other skill: remove that selector and run update
 and refresh to remove it. Add new personal skills under `skills/` and publish
 them; the next update discovers them without per-skill registry edits.

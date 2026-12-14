@@ -295,6 +295,28 @@
       "garry/land-and-deploy"
     ]
   },
+  "namespace_shortcuts": {
+    "architecture": "ar",
+    "browser": "br",
+    "business": "bu",
+    "coordination": "co",
+    "debugging": "db",
+    "deployment": "dp",
+    "design": "de",
+    "documents": "do",
+    "general": "ge",
+    "git": "gi",
+    "implementation": "im",
+    "learning": "le",
+    "planning": "pl",
+    "research": "rs",
+    "review": "rv",
+    "security": "se",
+    "setup": "su",
+    "style": "st",
+    "testing": "te",
+    "writing": "wr"
+  },
   "fallbacks": {
     "matt": "general",
     "anthropic": "general",
